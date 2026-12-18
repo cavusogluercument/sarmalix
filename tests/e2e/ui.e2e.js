@@ -164,6 +164,7 @@ let pass=0, fail=0; const ok=(n,c,x='')=>{ (c?pass++:fail++); console.log((c?'PA
   await page.setInputFiles('#backupInput', bp+'.bad2'); await page.waitForTimeout(300);
   ok('geçersiz JSON bildirimi', /Geçersiz/.test(await page.textContent('#toasts')));
 
+  ok('gizlilik ve geri bildirim bağlantıları', (await page.getAttribute('#privacyLink','href')).endsWith('/privacy.html') && /issues$/.test(await page.getAttribute('#feedbackLink','href')));
   // kalıcılık + SW + gün değişimi
   await page.reload(); await page.waitForTimeout(500);
   ok('yenilemede veri korunur', (await page.evaluate(()=>SarmalixApp.getState().xp))>=0 && !(await page.isVisible('#onboard')));
