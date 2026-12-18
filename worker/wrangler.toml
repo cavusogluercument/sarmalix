@@ -3,9 +3,12 @@ main = "index.js"
 compatibility_date = "2026-01-01"
 
 [vars]
-GEMINI_MODEL = "gemini-2.5-flash"
+# Ücretsiz katmandaki modeller, sırayla denenir (biri dolarsa/yoksa sıradakine geçer):
+GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash"
 # Cihaz başına günlük ücretsiz AI hakkı (maliyet kontrolü):
-DAILY_QUOTA = "25"
+DAILY_QUOTA = "10"
+# Tüm kullanıcılar için günlük toplam AI isteği tavanı (ücretsiz limitlerin altında kal):
+GLOBAL_DAILY_CAP = "600"
 # Tarayıcı/PWA olarak barındırırsan kaynağını virgülle ekle (Android uygulaması zaten izinli):
 # ALLOWED_ORIGINS = "https://sarmalix.example.com"
 

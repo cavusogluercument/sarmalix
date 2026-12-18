@@ -21,7 +21,7 @@ npx wrangler deploy
 
 Worker güvenliği: API anahtarı sunucuda kalır ve header ile gönderilir; yalnızca uygulama kaynaklarına CORS izni verilir (`ALLOWED_ORIGINS` ile genişletilebilir); istek boyutu, metin uzunluğu ve IP başına hız sınırı vardır. Hız sınırı isolate başınadır, ciddi kötüye kullanım için Cloudflare Rate Limiting kuralı eklemeyi düşün.
 
-Herkese açık dağıtımda: `web/config.js` içindeki `WORKER_URL` alanına adresi yaz. Böylece kullanıcı hiçbir şey kurmadan AI'ı kullanır; **Ayarlar → Gelişmiş** bölümü kendi Worker'ını kullanmak isteyenler içindir. Kullanıcı başına günlük ücretsiz hak `DAILY_QUOTA` ile ayarlanır (varsayılan 25). Bildirilen AI yanıtları `/report` ile toplanır. Ayrıntılar ve maliyet uyarıları: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
+Herkese açık dağıtımda: `web/config.js` içindeki `WORKER_URL` alanına adresi yaz. Böylece kullanıcı hiçbir şey kurmadan AI'ı kullanır; **Ayarlar → Gelişmiş** bölümü kendi Worker'ını kullanmak isteyenler içindir. Hizmet **ücretsiz** Gemini katmanında çalışır (faturalandırmayı açma!). Kullanıcı başına günlük hak `DAILY_QUOTA` (varsayılan 10), herkes için günlük toplam `GLOBAL_DAILY_CAP` (varsayılan 600), model zinciri `GEMINI_MODELS` ile ayarlanır. Gerçek API ile doğrulamak için: `GEMINI_API_KEY=... node worker/smoke.mjs`. Kapasite dolunca kullanıcı kendi ücretsiz anahtarını girebilir. Bildirilen AI yanıtları `/report` ile toplanır. Ayrıntılar ve maliyet uyarıları: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
 
 ## 2. APK al (GitHub Actions)
 - Her `main` push'u ve PR'da testler çalışır, ardından **Build Sarmalix Android APK** debug APK üretir (**Artifacts → Sarmalix-debug-apk**).

@@ -55,7 +55,7 @@ function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
   const headers = {
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Sarmalix-Token, X-Sarmalix-Device",
+    "Access-Control-Allow-Headers": "Content-Type, X-Sarmalix-Token, X-Sarmalix-Device, X-Sarmalix-Gemini-Key",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -86,13 +86,28 @@ function rateLimited(ip, now = Date.now()) {
 }
 
 // ---- Cihaz başına günlük kota (KV bağlıysa kalıcı, değilse isolate belleği) ----
+// Ücretsiz katmanda bulunan, hafif modellerden başlayan zincir. Her modelin ücretsiz kotası ayrı sayılır;
+// biri dolarsa (429) veya bulunamazsa (404) sıradaki denenir.
+export const DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash";
+const USER_KEY_RE = /^[A-Za-z0-9_-]{20,80}$/;
+const BUSY_MSG = "AI şu an çok yoğun (ücretsiz kapasite doldu). Biraz sonra veya yarın tekrar dene; ya da Ayarlar → Gelişmiş'ten kendi ücretsiz Gemini anahtarını ekle.";
+
+export function modelChain(env) {
+  return String(env.GEMINI_MODELS || env.GEMINI_MODEL || DEFAULT_MODELS).split(",").map((m) => m.trim()).filter(Boolean);
+}
+
+export function globalCap(env) {
+  const n = Number(env.GLOBAL_DAILY_CAP);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 600;
+}
+
 const DEVICE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const memQuota = new Map();
 const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
 
 export function quotaLimit(env) {
   const n = Number(env.DAILY_QUOTA);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 25;
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 10;
 }
 
 export function identity(request) {
@@ -123,7 +138,7 @@ export function buildUserText(mode, prompt, exam) {
   return `${examLine}${prompt || "(Metin yok, ekli görseli kullan.)"}`;
 }
 
-export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, history }, model = "gemini-2.5-flash") {
+export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, history }, model = DEFAULT_MODELS.split(",")[0]) {
   const contents = [];
   if (Array.isArray(history)) {
     for (const h of history.slice(-MAX_HISTORY)) {
@@ -138,10 +153,12 @@ export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, histo
   const payload = {
     systemInstruction: { parts: [{ text: MODES[mode] }] },
     contents,
-    generationConfig: { temperature: mode === "quiz" || mode === "flashcards" ? 0.6 : 0.8, maxOutputTokens: 8192 },
+    generationConfig: { maxOutputTokens: 8192 },
   };
-  // Flash modellerde "düşünme" token'ları çıktı limitinden yer yer; kısa koçluk yanıtları için kapat.
-  if (/flash/i.test(model || "")) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  // Gemini 3.x'te temperature/top_p/top_k kullanımdan kalktı; yalnızca 2.x modellerde gönderilir.
+  if (/^gemini-2/i.test(model || "")) payload.generationConfig.temperature = mode === "quiz" || mode === "flashcards" ? 0.6 : 0.8;
+  // 2.5 Flash'ta "düşünme" token'ları çıktı limitinden yer; kısa koçluk yanıtları için kapat.
+  if (/^gemini-2\.5-flash/i.test(model || "")) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
   if (mode === "flashcards") {
     payload.generationConfig.responseMimeType = "application/json";
@@ -170,21 +187,27 @@ export function validate(body) {
   return null;
 }
 
-async function callGemini(env, payload, signal) {
-  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const init = {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-    body: JSON.stringify(payload),
-    signal,
-  };
-  let res = await fetch(url, init);
-  if (res.status === 429 || res.status === 503) {
-    await new Promise((r) => setTimeout(r, 800));
+async function callGemini(env, body, signal, apiKey) {
+  const models = modelChain(env);
+  let res, used;
+  for (let i = 0; i < models.length; i++) {
+    used = models[i];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(used)}:generateContent`;
+    const init = {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(buildPayload(body, used)),
+      signal,
+    };
     res = await fetch(url, init);
+    if (res.status === 503) {
+      await new Promise((r) => setTimeout(r, 600));
+      res = await fetch(url, init);
+    }
+    // Kota dolu (429), model yok (404) veya geçici sorun (503): sıradaki modele geç
+    if (![404, 429, 503].includes(res.status) || i === models.length - 1) break;
   }
-  return res;
+  return { res, model: used };
 }
 
 async function handleReport(request, env) {
@@ -222,7 +245,7 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     }
     if (request.method === "GET") {
-      return json({ ok: true, service: "sarmalix-worker", version: 3, dailyQuota: quotaLimit(env) }, 200, request, env);
+      return json({ ok: true, service: "sarmalix-worker", version: 3, free: true, dailyQuota: quotaLimit(env), models: modelChain(env) }, 200, request, env);
     }
     if (request.method !== "POST") {
       return json({ error: "Sadece POST desteklenir." }, 405, request, env);
@@ -239,7 +262,10 @@ export default {
     const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
     if (pathname === "/report") return handleReport(request, env);
 
-    if (!env.GEMINI_API_KEY) {
+    const userKeyRaw = request.headers.get("X-Sarmalix-Gemini-Key");
+    const userKey = userKeyRaw && USER_KEY_RE.test(userKeyRaw) ? userKeyRaw : null; // kullanıcının kendi ücretsiz anahtarı: asla kaydedilmez/loglanmaz
+    const apiKey = userKey || env.GEMINI_API_KEY;
+    if (!apiKey) {
       return json({ error: "Sunucuda GEMINI_API_KEY tanımlı değil." }, 500, request, env);
     }
 
@@ -265,21 +291,27 @@ export default {
 
     const id = identity(request);
     const limit = quotaLimit(env);
-    const usedBefore = await quotaUsed(env, id);
-    if (usedBefore >= limit) {
-      return json({ error: `Günlük ücretsiz AI hakkın (${limit}) doldu. Yarın yenilenir.`, quota: { limit, remaining: 0 } }, 429, request, env);
+    if (!userKey) {
+      const usedBefore = await quotaUsed(env, id);
+      if (usedBefore >= limit) {
+        return json({ error: `Günlük ücretsiz AI hakkın (${limit}) doldu. Yarın yenilenir; istersen Ayarlar → Gelişmiş'ten kendi ücretsiz Gemini anahtarını ekleyebilirsin.`, quota: { limit, remaining: 0 } }, 429, request, env);
+      }
+      // Genel günlük tavan: ücretsiz katman aşılmasın (faturalandırma açık olmasa da hizmet kalitesi için)
+      if ((await quotaUsed(env, "global")) >= globalCap(env)) {
+        return json({ error: BUSY_MSG, quota: { limit, remaining: Math.max(0, limit - usedBefore) } }, 429, request, env);
+      }
     }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
-      const res = await callGemini(env, buildPayload(body, env.GEMINI_MODEL || "gemini-2.5-flash"), controller.signal);
+      const { res, model } = await callGemini(env, body, controller.signal, apiKey);
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        const status = res.status === 429 ? 429 : 502;
-        const msg = res.status === 429 ? "Yapay zeka şu an yoğun. Biraz sonra tekrar dene." : "Yapay zeka servisi hata verdi.";
-        return json({ error: msg }, status, request, env);
+        if (res.status === 429) return json({ error: userKey ? "Kendi Gemini anahtarının ücretsiz limiti doldu. Biraz sonra tekrar dene." : BUSY_MSG }, 429, request, env);
+        if (userKey && (res.status === 400 || res.status === 401 || res.status === 403)) return json({ error: "Gemini anahtarın geçersiz görünüyor. Ayarlar'dan kontrol et." }, 400, request, env);
+        return json({ error: "Yapay zeka servisi hata verdi." }, 502, request, env);
       }
 
       const candidate = data?.candidates?.[0];
@@ -289,8 +321,12 @@ export default {
         return json({ error: blocked ? "İçerik güvenlik filtresine takıldı." : "Boş yanıt döndü, tekrar dene." }, 422, request, env);
       }
 
-      const used = await quotaCharge(env, id);
-      const out = { reply, quota: { limit, remaining: Math.max(0, limit - used) } };
+      const out = { reply, model };
+      if (!userKey) {
+        const used = await quotaCharge(env, id);
+        await quotaCharge(env, "global");
+        out.quota = { limit, remaining: Math.max(0, limit - used) };
+      }
       if (body.mode === "flashcards") {
         try {
           const cards = JSON.parse(reply);

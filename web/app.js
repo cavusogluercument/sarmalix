@@ -491,6 +491,7 @@
 
   function renderQuota() {
     var el = $("aiQuota"), q = state.quota;
+    if (state.geminiKey) { el.textContent = "Kendi Gemini anahtarın kullanılıyor."; return; }
     if (!q || q.day !== today()) { el.textContent = ""; return; }
     el.textContent = "Bugün kalan ücretsiz AI hakkın: " + q.remaining + " / " + q.limit;
   }
@@ -514,7 +515,7 @@
     if (navigator.onLine === false) { ai.log.push({ who: "err", text: "İnternet bağlantısı yok. Bağlanınca tekrar dene." }); renderLog(); return; }
 
     if (!state.aiConsent) {
-      if (!window.confirm("AI Koç, yazdığın metni ve eklediğin görseli yanıt üretmek için Google Gemini'ye gönderir. Sarmalix bunları saklamaz. Devam edilsin mi?")) return;
+      if (!window.confirm("AI Koç, yazdığın metni ve eklediğin görseli yanıt üretmek için Google Gemini'ye gönderir. Sarmalix bunları saklamaz, ancak ücretsiz Gemini katmanında Google içerikleri ürünlerini geliştirmek için kullanabilir. Bu yüzden kişisel veya hassas bilgi yazma. Devam edilsin mi?")) return;
       state.aiConsent = true; persist();
     }
     if (ai.histMode !== mode) { ai.history = []; ai.histMode = mode; }
@@ -528,6 +529,7 @@
     var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 35000);
     var headers = { "Content-Type": "application/json", "X-Sarmalix-Device": state.deviceId };
     if (state.appToken) headers["X-Sarmalix-Token"] = state.appToken;
+    if (state.geminiKey) headers["X-Sarmalix-Gemini-Key"] = state.geminiKey;
     try {
       var res = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: controller.signal });
       var data = await res.json().catch(function () { return {}; });
@@ -634,13 +636,16 @@
   function fillSettings() {
     $("defaultExam").value = state.defaultExam; $("examDate").value = state.examDate;
     $("dailyGoal").value = String(state.dailyGoal); $("workerUrl").value = state.workerUrl;
-    $("appToken").value = state.appToken; $("reminderTime").value = state.reminder || "20:00";
+    $("appToken").value = state.appToken; $("geminiKey").value = state.geminiKey; $("reminderTime").value = state.reminder || "20:00";
     $("appVersion").textContent = "v" + APP_VERSION;
   }
 
   function saveSettings(silent) {
     var url = $("workerUrl").value.trim().replace(/\/+$/, "");
     if (url && !validWorkerUrl(url)) { $("settingsMsg").textContent = "Worker adresi https:// ile başlamalı."; return false; }
+    var key = $("geminiKey").value.trim();
+    if (key && !/^[A-Za-z0-9_-]{20,80}$/.test(key)) { $("settingsMsg").textContent = "Gemini anahtarı geçersiz görünüyor (AI Studio'dan kopyaladığın anahtarı yapıştır)."; return false; }
+    state.geminiKey = key; renderQuota();
     state.workerUrl = url; state.appToken = $("appToken").value.trim();
     state.defaultExam = $("defaultExam").value; state.examDate = $("examDate").value;
     state.dailyGoal = Number($("dailyGoal").value) || 60;
@@ -673,7 +678,7 @@
   }
 
   function exportBackup() {
-    var copy = JSON.parse(JSON.stringify(state)); copy.appToken = ""; copy.deviceId = "";
+    var copy = JSON.parse(JSON.stringify(state)); copy.appToken = ""; copy.deviceId = ""; copy.geminiKey = "";
     var a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: "application/json" }));
     a.href = url; a.download = "sarmalix-yedek-" + today() + ".json";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -690,7 +695,7 @@
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { toast("Bu bir Sarmalix yedeği değil."); return; }
       var next = C.migrateState(parsed);
       if (!window.confirm("Mevcut veriler yedekteki verilerle değiştirilecek (" + next.cards.length + " kart, " + next.xp + " XP). Devam edilsin mi?")) return;
-      next.appToken = next.appToken || state.appToken; next.deviceId = state.deviceId; next.aiConsent = state.aiConsent; next.onboarded = true;
+      next.appToken = next.appToken || state.appToken; next.deviceId = state.deviceId; next.geminiKey = state.geminiKey; next.aiConsent = state.aiConsent; next.onboarded = true;
       state = C.rolloverDay(next, today());
       setTheme(state.theme); fillSettings(); persist(); renderAll(); toast("Yedek yüklendi.");
     };

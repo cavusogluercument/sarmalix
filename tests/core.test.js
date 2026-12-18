@@ -130,3 +130,8 @@ test("migrateState: deviceId/aiConsent/quota doğrulanır", () => {
   const b = C.migrateState({ deviceId: "abcdef0123456789abcdef", aiConsent: true, quota: { limit: 25, remaining: 7, day: "2026-12-18" } });
   assert.equal(b.deviceId, "abcdef0123456789abcdef"); assert.equal(b.aiConsent, true); assert.equal(b.quota.remaining, 7);
 });
+
+test("migrateState: geminiKey yalnızca geçerli biçimde korunur", () => {
+  assert.equal(C.migrateState({ geminiKey: "kısa" }).geminiKey, "");
+  assert.equal(C.migrateState({ geminiKey: "AIzaSyTestKey_1234567890abcdef" }).geminiKey, "AIzaSyTestKey_1234567890abcdef");
+});

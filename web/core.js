@@ -157,7 +157,7 @@
     return {
       v: STATE_VERSION, workerUrl: "", appToken: "", defaultExam: "KPSS", examDate: "", theme: "dark",
       dailyGoal: 60, minsToday: 0, studyDay: "", lastActive: "", streak: 0, longestStreak: 0, xp: 0, reviewsToday: 0,
-      onboarded: false, deviceId: "", aiConsent: false, quota: null, reviewAskedAt: "", optic: {}, opticKey: {}, subjectMins: {}, history: {}, cards: [], aiHistory: []
+      onboarded: false, deviceId: "", geminiKey: "", aiConsent: false, quota: null, reviewAskedAt: "", optic: {}, opticKey: {}, subjectMins: {}, history: {}, cards: [], aiHistory: []
     };
   }
 
@@ -176,6 +176,7 @@
     });
     if (["dark", "light", "sepia"].indexOf(s.theme) < 0) s.theme = "dark";
     s.deviceId = typeof s.deviceId === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(s.deviceId) ? s.deviceId : "";
+    s.geminiKey = typeof s.geminiKey === "string" && /^[A-Za-z0-9_-]{20,80}$/.test(s.geminiKey.trim()) ? s.geminiKey.trim() : "";
     s.aiConsent = s.aiConsent === true;
     s.reviewAskedAt = typeof s.reviewAskedAt === "string" ? s.reviewAskedAt : "";
     s.quota = s.quota && typeof s.quota === "object" && Number.isFinite(s.quota.limit) && Number.isFinite(s.quota.remaining) ? { limit: s.quota.limit, remaining: s.quota.remaining, day: String(s.quota.day || "") } : null;

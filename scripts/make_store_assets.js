@@ -20,7 +20,7 @@ const AI_REPLY = "**Türev**, bir fonksiyonun bir noktadaki **anlık değişim h
   const page = await ctx.newPage();
   await page.route("https://demo-worker.example/**", (route) => route.fulfill({
     status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" },
-    body: JSON.stringify({ reply: AI_REPLY, quota: { limit: 25, remaining: 24 } })
+    body: JSON.stringify({ reply: AI_REPLY, quota: { limit: 10, remaining: 9 } })
   }));
   await page.goto("http://localhost:8199/");
   await page.evaluate(() => localStorage.clear());

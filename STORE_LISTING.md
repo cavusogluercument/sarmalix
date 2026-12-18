@@ -11,8 +11,8 @@ Sarmalix; KPSS, YKS, YDS ve ALES gibi sınavlara hazırlanırken ihtiyacın olan
 🃏 Akıllı kartlar: SM-2 ile bilimsel aralıklı tekrar. Bugün ne çalışacağını uygulama söyler
 🗣️ Dil stüdyosu: Gölgeleme ile telaffuz, kelime eşleştirme, günlük okuma
 📝 Optik form: Cevap anahtarı gir, netini anında gör
-✨ AI koç: Soru çöz, fotoğraftan özet çıkar, kart üret, İngilizce konuş, haftalık program al (günlük ücretsiz hak)
-🔒 Hesap yok, reklam yok. Verilerin cihazında kalır
+✨ AI koç: Soru çöz, fotoğraftan özet çıkar, kart üret, İngilizce konuş, haftalık program al (ücretsiz, günlük hak; istersen kendi ücretsiz Gemini anahtarınla sınırsıza yakın)
+🔒 Hesap yok, reklam yok. Verilerin cihazında kalır. AI Koç'u kullanırsan yazdığın metin Google Gemini'ye gönderilir; kişisel bilgi yazma
 
 **Kategori:** Eğitim · **İçerik derecelendirmesi:** Herkes
 **Gerekli izin açıklamaları:** Mikrofon (sesle yazma/telaffuz), Bildirim (odak bitişi ve günlük hatırlatma)
