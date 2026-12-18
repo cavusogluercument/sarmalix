@@ -1,95 +1,133 @@
-// Sarmalix Native Bridge (Capacitor Android + Web Fallback)
-window.SarmalixNative = {
-  isNative() {
-    return Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  },
+// Sarmalix Native Bridge (Capacitor Android + Web yedeği)
+(function () {
+  var DAILY_ID = 9001;
 
-  hasWebGPU() {
-    return typeof navigator !== 'undefined' && 'gpu' in navigator;
-  },
+  function plugins() { return (window.Capacitor && window.Capacitor.Plugins) || {}; }
 
-  async vibrate(style = 'LIGHT') {
-    try {
-      if (this.isNative() && window.Capacitor.Plugins?.Haptics) {
-        await window.Capacitor.Plugins.Haptics.impact({ style });
-      } else if (navigator.vibrate) {
-        navigator.vibrate(25);
-      }
-    } catch (e) {
-      console.warn('Haptics fallback:', e);
-    }
-  },
+  window.SarmalixNative = {
+    isNative: function () {
+      return Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    },
 
-  async notify(title, body, delaySeconds = 1) {
-    try {
-      if (this.isNative() && window.Capacitor.Plugins?.LocalNotifications) {
-        const { LocalNotifications } = window.Capacitor.Plugins;
-        const perm = await LocalNotifications.requestPermissions();
-        if (perm.display === 'granted') {
-          await LocalNotifications.schedule({
-            notifications: [{
-              title,
-              body,
-              id: Math.floor(Date.now() % 100000),
-              schedule: { at: new Date(Date.now() + delaySeconds * 1000) }
-            }]
+    async vibrate(style) {
+      try {
+        var H = plugins().Haptics;
+        if (this.isNative() && H) await H.impact({ style: style || "LIGHT" });
+        else if (navigator.vibrate) navigator.vibrate(25);
+      } catch (e) { console.warn("Haptics:", e); }
+    },
+
+    async _ensureNotifyPermission() {
+      var L = plugins().LocalNotifications;
+      if (!L) return false;
+      var perm = await L.checkPermissions();
+      if (perm.display !== "granted") perm = await L.requestPermissions();
+      return perm.display === "granted";
+    },
+
+    /** Belirli bir zamana bildirim planlar. Başarılıysa true. */
+    async schedule(id, title, body, at) {
+      try {
+        if (this.isNative() && plugins().LocalNotifications) {
+          if (!(await this._ensureNotifyPermission())) return false;
+          await plugins().LocalNotifications.schedule({
+            notifications: [{ id: id, title: title, body: body, schedule: { at: at, allowWhileIdle: true } }]
           });
           return true;
         }
-      }
-      if ('Notification' in window) {
-        const p = await Notification.requestPermission();
-        if (p === 'granted') {
-          new Notification(title, { body });
+      } catch (e) { console.warn("Bildirim planlama hatası:", e); }
+      return false;
+    },
+
+    async cancel(id) {
+      try {
+        if (this.isNative() && plugins().LocalNotifications) {
+          await plugins().LocalNotifications.cancel({ notifications: [{ id: id }] });
+        }
+      } catch (e) { console.warn("Bildirim iptal hatası:", e); }
+    },
+
+    /** Anında bildirim (web'de Notification API'ye düşer). */
+    async notify(title, body) {
+      try {
+        if (this.isNative() && plugins().LocalNotifications) {
+          return this.schedule(Math.floor(Date.now() % 100000) + 100, title, body, new Date(Date.now() + 500));
+        }
+        if ("Notification" in window) {
+          var p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+          if (p === "granted") { new Notification(title, { body: body }); return true; }
+        }
+      } catch (e) { console.warn("Bildirim hatası:", e); }
+      return false;
+    },
+
+    /** Her gün aynı saatte tekrarlayan hatırlatma. Yalnızca Android uygulamasında çalışır. */
+    async scheduleDaily(hour, minute, title, body) {
+      try {
+        if (this.isNative() && plugins().LocalNotifications) {
+          if (!(await this._ensureNotifyPermission())) return false;
+          await this.cancel(DAILY_ID);
+          await plugins().LocalNotifications.schedule({
+            notifications: [{ id: DAILY_ID, title: title, body: body, schedule: { on: { hour: hour, minute: minute }, allowWhileIdle: true } }]
+          });
           return true;
         }
-      }
-    } catch (e) {
-      console.warn('Notification error:', e);
-    }
-    return false;
-  },
+      } catch (e) { console.warn("Günlük hatırlatma hatası:", e); }
+      return false;
+    },
 
-  async startVoiceRecognition(lang = 'tr-TR', onResult, onError) {
-    try {
-      if (this.isNative() && window.Capacitor.Plugins?.SpeechRecognition) {
-        const { SpeechRecognition } = window.Capacitor.Plugins;
-        const avail = await SpeechRecognition.available();
-        if (avail.available) {
-          await SpeechRecognition.requestPermissions();
-          const res = await SpeechRecognition.start({
-            language: lang,
-            maxResults: 1,
-            prompt: 'Sarmalix dinliyor...',
-            partialResults: false,
-            popup: true
-          });
-          if (res.matches && res.matches.length > 0 && onResult) {
-            onResult(res.matches[0]);
+    /** Google Play uygulama içi değerlendirme penceresi (yalnızca Android). */
+    async requestReview() {
+      try {
+        var R = plugins().InAppReview;
+        if (this.isNative() && R) { await R.requestReview(); return true; }
+      } catch (e) { console.warn("Değerlendirme isteği:", e); }
+      return false;
+    },
+
+    /** Paylaşım sayfası; yoksa Web Share, o da yoksa panoya kopyala. */
+    async share(title, text, url) {
+      try {
+        var S = plugins().Share;
+        if (this.isNative() && S) { await S.share({ title: title, text: text, url: url, dialogTitle: title }); return "shared"; }
+        if (navigator.share) { await navigator.share({ title: title, text: text, url: url }); return "shared"; }
+        if (navigator.clipboard) { await navigator.clipboard.writeText(text + " " + url); return "copied"; }
+      } catch (e) { if (e && e.name === "AbortError") return "cancelled"; console.warn("Paylaşım:", e); }
+      return "failed";
+    },
+
+    async cancelDaily() { return this.cancel(DAILY_ID); },
+
+    /** Sesle yazma: önce yerel eklenti, yoksa Web Speech API. onResult(metin), onError(mesaj), onEnd() */
+    async startVoiceRecognition(lang, onResult, onError, onEnd) {
+      var done = function () { if (onEnd) onEnd(); };
+      try {
+        var SR = plugins().SpeechRecognition;
+        if (this.isNative() && SR) {
+          var avail = await SR.available();
+          if (avail.available) {
+            var perm = await SR.checkPermissions();
+            if (perm.speechRecognition !== "granted") perm = await SR.requestPermissions();
+            if (perm.speechRecognition !== "granted") { if (onError) onError("Mikrofon izni verilmedi."); return done(); }
+            var res = await SR.start({ language: lang || "tr-TR", maxResults: 1, prompt: "Sarmalix dinliyor…", partialResults: false, popup: true });
+            if (res && res.matches && res.matches.length && onResult) onResult(res.matches[0]);
+            return done();
           }
-          return;
         }
+      } catch (e) {
+        console.warn("Yerel ses tanıma başarısız, Web Speech deneniyor:", e);
       }
-    } catch (e) {
-      console.warn('Native STT fallback to Web Speech API:', e);
-    }
 
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      if (onError) onError('Bu cihazda ses tanıma desteklenmiyor.');
-      return;
+      var Web = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Web) { if (onError) onError("Bu cihazda ses tanıma desteklenmiyor."); return done(); }
+      var rec = new Web();
+      rec.lang = lang || "tr-TR";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = function (ev) { if (onResult) onResult(ev.results[0][0].transcript); };
+      rec.onerror = function (ev) { if (onError) onError(ev.error === "not-allowed" ? "Mikrofon izni verilmedi." : "Ses algılanamadı."); };
+      rec.onend = done;
+      rec.start();
     }
-    const rec = new SpeechRec();
-    rec.lang = lang;
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (event) => {
-      const text = event.results[0][0].transcript;
-      if (onResult) onResult(text);
-    };
-    rec.onerror = (err) => {
-      if (onError) onError(err.error || 'Ses algılama hatası');
-    };
-    rec.start();
-  }
-};
+  };
+})();

@@ -1,21 +1,26 @@
 {
   "name": "sarmalix",
-  "version": "1.1.0",
-  "description": "Sarmalix - AI Destekli Akıllı Çalışma, Not, SM-2 Flashcard ve Sınav Hazırlık Android Uygulaması",
+  "version": "2.1.0",
+  "description": "Sarmalix - AI Destekli Akıllı Çalışma, SM-2 Flashcard, Dil Stüdyosu ve Sınav Hazırlık Android Uygulaması",
   "private": true,
   "scripts": {
-    "cap:init": "npx cap init Sarmalix com.ercument.sarmalix --web-dir web",
-    "cap:add:android": "npx cap add android",
+    "test": "node --test \"tests/*.test.js\" \"tests/*.test.mjs\"",
+    "icons": "python3 scripts/make_icons.py",
     "cap:sync": "npx cap sync android",
-    "cap:open": "npx cap open android"
+    "cap:open": "npx cap open android",
+    "test:e2e": "node tests/e2e/ui.e2e.js && node tests/e2e/clock.e2e.js"
   },
   "dependencies": {
-    "@capacitor-community/speech-recognition": "^6.0.0",
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/cli": "^6.1.2",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/haptics": "^6.0.1",
-    "@capacitor/local-notifications": "^6.1.0",
-    "@capacitor/preferences": "^6.0.2"
+    "@capacitor-community/in-app-review": "^8.0.0",
+    "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/share": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
