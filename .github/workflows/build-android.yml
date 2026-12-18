@@ -1,0 +1,68 @@
+name: Build Sarmalix Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Ensure Android platform exists
+        run: |
+          if [ ! -f "android/gradlew" ]; then
+            cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak 2>/dev/null || true
+            rm -rf android
+            npx cap add android
+            mkdir -p android/app/src/main
+            cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml 2>/dev/null || true
+          fi
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Make Gradle executable
+        run: chmod +x android/gradlew
+
+      - name: Use Google Maven Central Mirror
+        run: |
+          mkdir -p ~/.gradle
+          cat << 'EOF' > ~/.gradle/init.gradle
+          allprojects {
+            repositories {
+              all { ArtifactRepository repo ->
+                if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org")) {
+                  repo.url = "https://maven-central.storage-download.googleapis.com/maven2/"
+                }
+              }
+            }
+          }
+          EOF
+
+      - name: Build Debug APK
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Upload Sarmalix APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sarmalix-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

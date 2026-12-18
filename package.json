@@ -1,0 +1,21 @@
+{
+  "name": "sarmalix",
+  "version": "1.1.0",
+  "description": "Sarmalix - AI Destekli Akıllı Çalışma, Not, SM-2 Flashcard ve Sınav Hazırlık Android Uygulaması",
+  "private": true,
+  "scripts": {
+    "cap:init": "npx cap init Sarmalix com.ercument.sarmalix --web-dir web",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^6.0.0",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/haptics": "^6.0.1",
+    "@capacitor/local-notifications": "^6.1.0",
+    "@capacitor/preferences": "^6.0.2"
+  }
+}
