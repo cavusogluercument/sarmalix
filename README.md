@@ -1,40 +1,43 @@
 # Sarmalix v2.1
 
-**Sarmalix**, sınav hazırlığı ve dil öğrenimi için geliştirilmiş Android uygulamasıdır (Capacitor 8 + saf JavaScript). Verilerin yalnızca cihazında saklanır; hesap gerekmez.
+**Sarmalix** is an Android app for exam preparation and language learning (Capacitor 8 + vanilla JavaScript). Your data stays on your device; no account is required.
 
-## Özellikler
-- **Odak zamanlayıcı:** arka plana alınsa da doğru süre tutar, bitişte bildirim verir; günlük hedef, 7 günlük grafik, ders bazlı toplam, seri ve seviye sistemi.
-- **Gerçek SM-2 kartlar:** vade tarihli aralıklı tekrar, "bugün çalışılacaklar" kuyruğu, sonraki aralık önizlemesi, deste arama ve silme.
-- **Dil stüdyosu:** gölgeleme (dinle, yavaş dinle, konuş ve puanlan), 5'li kelime eşleştirme turları, dokununca desteye eklenen okuma parçaları.
-- **Dijital optik form:** 10/20/40 soru, cevap anahtarı ve net hesabı.
-- **AI koç (10 mod, günlük ücretsiz hak, yanıtı bildir):** soru-cevap, İngilizce rol yapma, telaffuz, YDS, soru üretme, hata analizi, fotoğraftan özet, kart üretme, sözlü değerlendirme, haftalık program.
-- **3 kart paketi (100 kelime/kalıp), seri paylaşımı, uygulama içi değerlendirme isteği (doğru anda), günlük hatırlatma, 3 tema, yedekleme (JSON), çevrimdışı çalışma.**
+## Features
+- **Focus timer:** keeps accurate time even in the background and notifies you when it ends; daily goal, 7-day chart, per-subject totals, streaks and a level system.
+- **Real SM-2 flashcards:** due-date based spaced repetition, a "due today" queue, next-interval preview, deck search and deletion.
+- **Language studio:** shadowing (listen, slow playback, speak and get scored), 5-pair word-matching rounds, reading passages whose words can be added to your deck with a tap.
+- **Digital optical answer sheet:** 10/20/40 questions, answer key and net score.
+- **AI coach (10 modes, free daily allowance, report a reply):** Q&A, English role-play, pronunciation, YDS-style exam prep, question generation, mistake analysis, summary from a photo, flashcard generation, viva practice, weekly planner.
+- **3 card packs (100 words/phrases), streak sharing, in-app review prompt (at the right moment), daily reminder, 3 themes, JSON backup, offline support.**
 
-## 1. AI arka ucunu kur (Cloudflare Workers)
+> The app UI and its AI coach are in Turkish.
+
+## 1. Set up the AI backend (Cloudflare Workers)
 ```bash
 cd worker
-npx wrangler secret put GEMINI_API_KEY      # Google AI Studio anahtarı
-npx wrangler secret put APP_TOKEN           # isteğe bağlı: uygulamadaki "Erişim Anahtarı" ile aynı olmalı
+npx wrangler secret put GEMINI_API_KEY      # Google AI Studio key
+npx wrangler secret put APP_TOKEN           # optional: must match the "Access Key" in the app
 npx wrangler deploy
 ```
-Çıkan `https://sarmalix-worker.<hesap>.workers.dev` adresini uygulamada **Ayarlar → Cloudflare Worker Adresi** alanına gir ve **Bağlantıyı Test Et**'e bas.
+Enter the resulting `https://sarmalix-worker.<account>.workers.dev` address in the app under **Settings → Cloudflare Worker URL** and press **Test Connection**.
 
-Worker güvenliği: API anahtarı sunucuda kalır ve header ile gönderilir; yalnızca uygulama kaynaklarına CORS izni verilir (`ALLOWED_ORIGINS` ile genişletilebilir); istek boyutu, metin uzunluğu ve IP başına hız sınırı vardır. Hız sınırı isolate başınadır, ciddi kötüye kullanım için Cloudflare Rate Limiting kuralı eklemeyi düşün.
+Worker security: the API key stays on the server and is sent in a header; CORS is allowed only for the app's origins (extend with `ALLOWED_ORIGINS`); request size, text length and a per-IP rate limit are enforced. The rate limit is per isolate, so for serious abuse consider adding a Cloudflare Rate Limiting rule.
 
-Herkese açık dağıtımda: `web/config.js` içindeki `WORKER_URL` alanına adresi yaz. Böylece kullanıcı hiçbir şey kurmadan AI'ı kullanır; **Ayarlar → Gelişmiş** bölümü kendi Worker'ını kullanmak isteyenler içindir. Hizmet **ücretsiz** Gemini katmanında çalışır (faturalandırmayı açma!). Kullanıcı başına günlük hak `DAILY_QUOTA` (varsayılan 10), herkes için günlük toplam `GLOBAL_DAILY_CAP` (varsayılan 600), model zinciri `GEMINI_MODELS` ile ayarlanır. Gerçek API ile doğrulamak için: `GEMINI_API_KEY=... node worker/smoke.mjs`. Kapasite dolunca kullanıcı kendi ücretsiz anahtarını girebilir. Bildirilen AI yanıtları `/report` ile toplanır. Ayrıntılar ve maliyet uyarıları: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
+For a public release, put the address in `WORKER_URL` in `web/config.js`. Users then get AI without setting anything up; **Settings → Advanced** is for people who want to use their own Worker. The service runs on the **free** Gemini tier (do not enable billing!). The per-user daily allowance is `DAILY_QUOTA` (default 10), the global daily total is `GLOBAL_DAILY_CAP` (default 600), and the model chain is set with `GEMINI_MODELS`. To verify against the real API: `GEMINI_API_KEY=... node worker/smoke.mjs`. When capacity runs out, users can enter their own free key. Reported AI replies are collected via `/report`. Details and cost warnings: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
 
-## 2. APK al (GitHub Actions)
-- Her `main` push'u ve PR'da testler çalışır, ardından **Build Sarmalix Android APK** debug APK üretir (**Artifacts → Sarmalix-debug-apk**).
-- **Release Sarmalix** iş akışı (elle çalıştır) imzalı AAB + APK üretir. Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+## 2. Get an APK (GitHub Actions)
+- Every push to `main` and every PR runs the tests, then **Build Sarmalix Android APK** produces a debug APK (**Artifacts → Sarmalix-debug-apk**).
+- The **Release Sarmalix** workflow (manual) produces a signed AAB + APK. Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- The **Emulator test and screenshots** workflow (manual) runs the app on Android 10/14/16 emulators, captures screenshots and scans for crashes. See [scripts/emulator/README.md](scripts/emulator/README.md).
 
-## Geliştirme
+## Development
 ```bash
 npm install
-npm test                 # SM-2, seri, yedek göçü ve Worker testleri
-python3 scripts/make_icons.py   # ikonları yeniden üretir (Pillow gerekir)
+npm test                 # SM-2, streaks, backup migration and Worker tests
+python3 scripts/make_icons.py   # regenerate icons (requires Pillow)
 ```
-`web/` klasörünü bir statik sunucuyla açarak tarayıcıda deneyebilirsin (ses tanıma ve günlük bildirim yalnızca Android'de tam çalışır).
+You can open the `web/` folder with any static server to try the app in a browser (speech recognition and daily notifications only fully work on Android).
 
-Yapı: `web/core.js` (saf mantık, test edilir) · `web/app.js` (arayüz) · `web/content.js` (içerik) · `web/native-bridge.js` (Capacitor köprüsü) · `worker/index.js` (AI proxy).
+Structure: `web/core.js` (pure logic, tested) · `web/app.js` (UI) · `web/content.js` (content) · `web/native-bridge.js` (Capacitor bridge) · `worker/index.js` (AI proxy).
 
-Gizlilik: [PRIVACY.md](PRIVACY.md) · Mağaza metinleri: [STORE_LISTING.md](STORE_LISTING.md) · Yayın listesi: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md) · Görseller: `store/` (`node scripts/make_store_assets.js`)
+Privacy: [PRIVACY.md](PRIVACY.md) · Store texts: [STORE_LISTING.md](STORE_LISTING.md) · Release checklist: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md) · Visuals: `store/` (`node scripts/make_store_assets.js`)

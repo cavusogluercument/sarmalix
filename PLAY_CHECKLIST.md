@@ -18,7 +18,7 @@ Karar: AI **ücretsiz** sunulacak. Bunun için tasarım şöyle çalışır; her
 - [ ] Cloudflare'de ek koruma: Rate Limiting kuralı.
 
 ## 2) Gizlilik ve politika
-- [ ] `PRIVACY.md`'yi herkese açık bir adreste yayınla (örn. GitHub Pages) ve URL'yi Console'a gir. Uygulama içinden de bu adrese bağlantı vermek iyi olur.
+- [ ] Gizlilik sayfası `docs/privacy.html` olarak hazır (`python3 scripts/make_privacy_page.py` ile PRIVACY.md'den üretilir). Yayınlamak için: GitHub → Settings → Pages → Source: *Deploy from a branch*, Branch: `main`, klasör `/docs`. URL: `https://cavusogluercument.github.io/sarmalix/privacy.html` — bunu Play Console'a gir. Uygulama Ayarlar'dan bu adrese zaten bağlanıyor; hesap adını değiştirirsen `web/index.html`'deki bağlantıyı da güncelle.
 - [ ] **Data safety formu** (temkinli öneri, Console'da kendi durumuna göre doğrula):
   - Toplanan: *Kullanıcı içeriği* (AI'a gönderilen metin/görsel), *Cihaz veya diğer kimlikler* (rastgele kimlik).
   - Ücretsiz Gemini katmanında içerik Google tarafından ürün geliştirmede kullanılabildiği için "hizmet sağlayıcı" yerine **üçüncü tarafla paylaşım** olarak beyan etmek daha güvenli.

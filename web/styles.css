@@ -189,3 +189,5 @@ dialog::backdrop { background: rgba(3, 6, 14, 0.66); backdrop-filter: blur(4px);
   .timer { font-size: 32px; }
   nav button { font-size: 9.5px; }
 }
+
+.link-btn { display: inline-block; padding: 10px 14px; min-height: 40px; border-radius: 12px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--text); background: var(--card-2); border: 1px solid var(--border); }
