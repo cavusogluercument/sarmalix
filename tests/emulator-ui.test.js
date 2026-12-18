@@ -1,0 +1,51 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { parseNodes, findNode, firstText } = require("../scripts/emulator/ui.js");
+
+const node = (text, b, extra = "") => `<node index="0" text="${text}" resource-id="" class="android.widget.Button" content-desc="" clickable="true" ${extra} bounds="${b}" />`;
+const XML = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
+${node("Sarmalix", "[120,90][400,160]")}
+<node text="Dil Öğrenme Stüdyosu" class="android.widget.TextView" content-desc="" clickable="false" bounds="[40,300][1000,380]" />
+${node("⏱️ Odak", "[0,2200][180,2340]")}
+${node("Dil", "[180,2200][360,2340]")}
+${node("Optik", "[360,2200][540,2340]")}
+${node("Kartlar", "[540,2200][720,2340]")}
+${node("AI Koç", "[720,2200][900,2340]")}
+${node("Ba&#351;lat &amp; devam", "[100,1200][500,1300]")}
+<node text="24:58" class="android.widget.TextView" content-desc="" clickable="false" bounds="[300,700][800,800]" />
+</hierarchy>`;
+
+test("parseNodes: sınırlar, ters çevirme (&amp;) ve sayıları okur", () => {
+  const n = parseNodes(XML);
+  assert.equal(n.length, 9);
+  assert.deepEqual([n[0].l, n[0].t, n[0].r, n[0].b, n[0].cx, n[0].cy], [120, 90, 400, 160, 260, 125]);
+  assert.ok(n.some((x) => x.text === "Başlat & devam" || x.text.includes("& devam")));
+});
+
+test("findNode: alt gezinmede 'Dil' başlıktaki 'Dil Öğrenme…' yerine düğmeyi bulur", () => {
+  const n = findNode(parseNodes(XML), "Dil", { bottom: true });
+  assert.equal(n.text, "Dil");
+  assert.deepEqual([n.cx, n.cy], [270, 2270]);
+});
+
+test("findNode: emoji önekli düğme tam eşleşme sayılır; --exact yalnızca eşleşeni döner", () => {
+  const nodes = parseNodes(XML);
+  assert.equal(findNode(nodes, "Odak", { bottom: true, exact: true }).text, "⏱️ Odak");
+  assert.equal(findNode(nodes, "Dil", { exact: true }).text, "Dil");
+  assert.equal(findNode(nodes, "Yok böyle bir şey"), null);
+});
+
+test("findNode: --bottom üstteki eşleşmeleri eler", () => {
+  assert.equal(findNode(parseNodes(XML), "Sarmalix", { bottom: true }), null);
+  assert.ok(findNode(parseNodes(XML), "Sarmalix"));
+});
+
+test("firstText: zamanlayıcı biçimini bulur", () => {
+  assert.equal(firstText(parseNodes(XML), "^\\d\\d:\\d\\d$"), "24:58");
+  assert.equal(firstText(parseNodes(XML), "^99:99$"), null);
+});
+
+test("bozuk/boş XML çökertmez", () => {
+  assert.deepEqual(parseNodes(""), []);
+  assert.deepEqual(parseNodes("<hierarchy><node bounds=\"bozuk\" /></hierarchy>"), []);
+});
