@@ -1,3 +1,12 @@
 name = "sarmalix-worker"
 main = "index.js"
 compatibility_date = "2026-01-01"
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
+# Tarayıcı/PWA olarak barındırırsan kaynağını virgülle ekle (Android uygulaması zaten izinli):
+# ALLOWED_ORIGINS = "https://sarmalix.example.com"
+
+# Gizli değerler (kod içine yazma):
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler secret put APP_TOKEN        (isteğe bağlı, uygulamadaki "Erişim Anahtarı" ile aynı olmalı)

@@ -2,14 +2,12 @@
   "appId": "com.ercument.sarmalix",
   "appName": "Sarmalix",
   "webDir": "web",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
   },
   "plugins": {
     "LocalNotifications": {
-      "smallIcon": "ic_stat_icon_config_sample",
-      "iconColor": "#4F46E5"
+      "iconColor": "#5B6CFF"
     }
   }
 }

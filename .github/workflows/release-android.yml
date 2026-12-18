@@ -1,0 +1,67 @@
+name: Release Sarmalix (imzalı AAB + APK)
+
+# Elle çalıştırılır. Gerekli GitHub Secrets:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode (her yüklemede artmalı)"
+        required: true
+        default: "2"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install
+      - run: npm test
+
+      - name: Ensure Android platform exists
+        run: |
+          if [ ! -f "android/gradlew" ]; then
+            cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
+            rm -rf android
+            npx cap add android
+            cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
+          fi
+      - run: cp -r resources/android/. android/app/src/main/res/
+      - run: npx cap sync android
+
+      - name: Set version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          sed -i "s/versionCode [0-9]*/versionCode ${{ inputs.version_code }}/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Decode keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Build signed AAB and APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew bundleRelease assembleRelease
+          AAB=$(find app/build/outputs/bundle/release -name "*.aab" | head -1)
+          jarsigner -keystore "$RUNNER_TEMP/release.jks" -storepass "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" -keypass "${{ secrets.ANDROID_KEY_PASSWORD }}" "$AAB" "${{ secrets.ANDROID_KEY_ALIAS }}"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          UNSIGNED=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" --ks-pass "pass:${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" --key-pass "pass:${{ secrets.ANDROID_KEY_PASSWORD }}" --out "$RUNNER_TEMP/Sarmalix-release.apk" "$RUNNER_TEMP/aligned.apk"
+          cp "$AAB" "$RUNNER_TEMP/Sarmalix-release.aab"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sarmalix-release
+          path: |
+            ${{ runner.temp }}/Sarmalix-release.aab
+            ${{ runner.temp }}/Sarmalix-release.apk

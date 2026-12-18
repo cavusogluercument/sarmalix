@@ -3,12 +3,23 @@ name: Build Sarmalix Android APK
 on:
   push:
     branches: [ main, master ]
+  pull_request:
   workflow_dispatch:
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Unit tests (SM-2 çekirdeği + Worker)
+        run: npm test
 
+  build:
+    needs: test
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -17,11 +28,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
 
       - name: Install dependencies
@@ -30,33 +42,20 @@ jobs:
       - name: Ensure Android platform exists
         run: |
           if [ ! -f "android/gradlew" ]; then
-            cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak 2>/dev/null || true
+            cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
             rm -rf android
             npx cap add android
-            mkdir -p android/app/src/main
-            cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml 2>/dev/null || true
+            cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
           fi
+
+      - name: Apply launcher icons
+        run: cp -r resources/android/. android/app/src/main/res/
 
       - name: Sync Capacitor Android
         run: npx cap sync android
 
       - name: Make Gradle executable
         run: chmod +x android/gradlew
-
-      - name: Use Google Maven Central Mirror
-        run: |
-          mkdir -p ~/.gradle
-          cat << 'EOF' > ~/.gradle/init.gradle
-          allprojects {
-            repositories {
-              all { ArtifactRepository repo ->
-                if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org")) {
-                  repo.url = "https://maven-central.storage-download.googleapis.com/maven2/"
-                }
-              }
-            }
-          }
-          EOF
 
       - name: Build Debug APK
         run: cd android && ./gradlew assembleDebug
