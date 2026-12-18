@@ -3,7 +3,7 @@
   "use strict";
 
   var C = window.SarmalixCore, N = window.SarmalixNative, D = window.SarmalixContent;
-  var APP_VERSION = "2.0.0";
+  var APP_VERSION = "2.1.0";
   var STORE = "sarmalix_state_v2";
   var OLD_STORES = ["sarmalix_state_v51"];
   var LEGACY_GUESS_URL = "https://sarmalix-worker.sarmalix.workers.dev";
@@ -21,6 +21,13 @@
   function today() { return C.todayKey(); }
 
   /* ---------- Durum ---------- */
+  function newDeviceId() {
+    var a = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+    else for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+    return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+
   function loadState() {
     var raw = null, legacy = false;
     try { raw = JSON.parse(localStorage.getItem(STORE)); } catch (e) { raw = null; }
@@ -30,6 +37,7 @@
       }
     }
     var s = C.migrateState(raw);
+    if (!s.deviceId) s.deviceId = newDeviceId();
     if (legacy) s.onboarded = true;
     if (s.workerUrl === LEGACY_GUESS_URL) s.workerUrl = ""; // eski sürümdeki tahmini adres
     if (legacy && !s.examDate) s.examDate = "";
@@ -175,6 +183,7 @@
     activity(); addXP(30); persist();
     N.vibrate("HEAVY");
     toast("Odak tamamlandı! +30 XP 🎯");
+    maybeAskReview();
     if (!N.isNative()) N.notify("Sarmalix", "Odak süresi bitti, harika iş!");
     timer.remaining = timer.total; timer.credited = 0;
     updateTimerUI();
@@ -279,7 +288,11 @@
   /* ---------- Dil: eşleştirme ---------- */
   var match = null;
   function newMatch() {
-    var idx = shuffle(D.VOCAB.map(function (_, i) { return i; })).slice(0, 5);
+    var idx = [], seenTr = {};
+    shuffle(D.VOCAB.map(function (_, i) { return i; })).forEach(function (i) {
+      var key = D.VOCAB[i].tr.toLowerCase();
+      if (idx.length < 5 && !seenTr[key]) { seenTr[key] = 1; idx.push(i); }
+    });
     var items = idx.map(function (i) { return { id: i, en: D.VOCAB[i].en, tr: D.VOCAB[i].tr }; });
     match = { items: items, left: shuffle(items.slice()), right: shuffle(items.slice()), sel: null, done: [], rewarded: false };
     $("matchMsg").textContent = "";
@@ -379,7 +392,7 @@
   function renderCards() {
     var st = C.deckStats(state.cards, today()), card = currentCard(), box = $("cardBox"), rate = $("rateRow");
     $("cardMeta").textContent = "Bugün: " + st.due + " kart • Yeni: " + st.fresh + " • Öğreniliyor: " + st.learning + " • Kalıcı: " + st.mature;
-    $("starterBtn").style.display = state.cards.length < D.VOCAB.length ? "" : "none";
+    renderPacks();
     rate.style.display = "none";
     if (!state.cards.length) {
       box.innerHTML = "Henüz kart yok.<small>Başlangıç paketini ekle veya aşağıdan yeni kart oluştur.</small>";
@@ -408,6 +421,7 @@
     activity(); state.reviewsToday++; addXP(q === 1 ? 1 : 5);
     cs.skipId = q === 1 ? card.id : null; cs.currentId = null; cs.flipped = false;
     persist(); renderCards();
+    if (!C.dueCards(state.cards, today()).length && state.reviewsToday >= 10) maybeAskReview();
   }
 
   function renderDeck() {
@@ -429,11 +443,23 @@
     $("newCardFront").focus();
   }
 
-  function addStarterPack() {
+  function renderPacks() {
+    var sel = $("packSelect"), keep = sel.value;
+    sel.innerHTML = D.PACKS.map(function (pk) {
+      var left = pk.words.filter(function (w) { return !hasCard(w.en); }).length;
+      return '<option value="' + pk.id + '">' + esc(pk.name) + " (" + (left ? left + " yeni" : "tamam ✓") + ")</option>";
+    }).join("");
+    if (keep) sel.value = keep;
+  }
+
+  function addPack() {
+    var pk = D.PACKS.filter(function (x) { return x.id === $("packSelect").value; })[0];
+    if (!pk) return;
     var n = 0;
-    D.VOCAB.forEach(function (v) { if (addWord(v.en, v.tr)) n++; });
+    pk.words.forEach(function (v) { if (addWord(v.en, v.tr)) n++; });
+    if (n) { activity(); addXP(n); }
     persist(); renderCards();
-    toast(n ? n + " kart eklendi." : "Paket zaten destede.");
+    toast(n ? pk.name + ": " + n + " kart eklendi." : "Bu paket zaten destede.");
   }
 
   /* ---------- AI ---------- */
@@ -453,7 +479,20 @@
     box.scrollTop = box.scrollHeight;
     $("speakBtn").style.display = ai.lastReply && !ai.cards ? "inline-block" : "none";
     $("copyBtn").style.display = ai.lastReply ? "inline-block" : "none";
+    $("reportBtn").style.display = ai.lastReply ? "inline-block" : "none";
     $("importAiCardsBtn").style.display = ai.cards && ai.cards.length ? "inline-block" : "none";
+  }
+
+  function effectiveUrl() {
+    var custom = (state.workerUrl || "").trim();
+    var cfg = (window.SarmalixConfig && window.SarmalixConfig.WORKER_URL) || "";
+    return custom || String(cfg).trim().replace(/\/+$/, "");
+  }
+
+  function renderQuota() {
+    var el = $("aiQuota"), q = state.quota;
+    if (!q || q.day !== today()) { el.textContent = ""; return; }
+    el.textContent = "Bugün kalan ücretsiz AI hakkın: " + q.remaining + " / " + q.limit;
   }
 
   function validWorkerUrl(u) { return /^https:\/\/[^\s/]+/i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(u); }
@@ -469,11 +508,15 @@
     if (ai.busy) return;
     var mode = $("aiMode").value, prompt = $("aiPrompt").value.trim();
     if (!prompt && !ai.image) { toast("Bir soru, metin veya görsel ekle."); return; }
-    var url = (state.workerUrl || "").trim();
-    if (!url) { ai.log.push({ who: "err", text: "AI için önce **Ayarlar → Cloudflare Worker Adresi** alanını doldur." }); renderLog(); return; }
+    var url = effectiveUrl();
+    if (!url) { ai.log.push({ who: "err", text: "AI hizmeti bu sürümde henüz bağlı değil. **Ayarlar → Gelişmiş** bölümünden kendi Worker adresini girebilirsin." }); renderLog(); return; }
     if (!validWorkerUrl(url)) { ai.log.push({ who: "err", text: "Worker adresi `https://` ile başlamalı." }); renderLog(); return; }
     if (navigator.onLine === false) { ai.log.push({ who: "err", text: "İnternet bağlantısı yok. Bağlanınca tekrar dene." }); renderLog(); return; }
 
+    if (!state.aiConsent) {
+      if (!window.confirm("AI Koç, yazdığın metni ve eklediğin görseli yanıt üretmek için Google Gemini'ye gönderir. Sarmalix bunları saklamaz. Devam edilsin mi?")) return;
+      state.aiConsent = true; persist();
+    }
     if (ai.histMode !== mode) { ai.history = []; ai.histMode = mode; }
     var useHistory = mode === "qa" || mode === "roleplay";
     ai.log.push({ who: "me", text: (prompt || "") + (ai.image ? (prompt ? "\n" : "") + "📷 (görsel eklendi)" : "") });
@@ -483,12 +526,13 @@
     ai.busy = true; $("aiRunBtn").disabled = true; renderLog();
 
     var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 35000);
-    var headers = { "Content-Type": "application/json" };
+    var headers = { "Content-Type": "application/json", "X-Sarmalix-Device": state.deviceId };
     if (state.appToken) headers["X-Sarmalix-Token"] = state.appToken;
     try {
       var res = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: controller.signal });
       var data = await res.json().catch(function () { return {}; });
       ai.log.pop();
+      if (data && data.quota) { state.quota = { limit: data.quota.limit, remaining: data.quota.remaining, day: today() }; persist(); renderQuota(); }
       if (!res.ok) throw new Error(data.error || "Sunucu hatası (" + res.status + ")");
       var reply = String(data.reply || "");
       if (!reply) throw new Error("Boş yanıt döndü.");
@@ -499,7 +543,7 @@
           ai.log.push({ who: "ai", text: "**" + cards.length + " kart hazır!**\n" + cards.slice(0, 4).map(function (c) { return "• " + c.front + " → " + c.back; }).join("\n") + (cards.length > 4 ? "\n…" : "") });
         } else ai.log.push({ who: "ai", text: reply });
       } else ai.log.push({ who: "ai", text: reply });
-      ai.lastReply = reply; ai.image = null; $("imgStatus").style.display = "none";
+      ai.lastReply = reply; ai.lastPrompt = prompt; ai.lastMode = mode; ai.image = null; $("imgStatus").style.display = "none";
       if (useHistory) { ai.history.push({ role: "user", text: prompt }); ai.history.push({ role: "model", text: reply }); ai.history = ai.history.slice(-10); }
       activity(); addXP(3); persist();
     } catch (err) {
@@ -511,6 +555,20 @@
     } finally {
       clearTimeout(timeout); ai.busy = false; $("aiRunBtn").disabled = false; renderLog();
     }
+  }
+
+  async function reportReply() {
+    var url = effectiveUrl();
+    if (!ai.lastReply || !url) return;
+    var reason = window.prompt("Bu yanıtta sorun ne? (yanlış, uygunsuz, zararlı… isteğe bağlı)", "");
+    if (reason === null) return;
+    try {
+      var res = await fetch(url.replace(/\/+$/, "") + "/report", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Sarmalix-Device": state.deviceId },
+        body: JSON.stringify({ mode: ai.lastMode, prompt: ai.lastPrompt || "", reply: ai.lastReply, reason: reason })
+      });
+      toast(res.ok ? "Bildirdiğin için teşekkürler, inceleyeceğiz." : "Bildirim gönderilemedi, sonra tekrar dene.");
+    } catch (e) { toast("Bildirim gönderilemedi, bağlantını kontrol et."); }
   }
 
   function handleImage(file) {
@@ -540,6 +598,26 @@
     ai.cards.forEach(function (c) { if (c.front && c.back && addWord(c.front, c.back)) n++; });
     ai.cards = null; activity(); addXP(n ? 15 : 0); persist(); renderLog(); renderCards();
     toast(n ? n + " kart eklendi." : "Bu kartlar zaten destede.");
+  }
+
+  /* ---------- Paylaşım ve değerlendirme ---------- */
+  var STORE_URL = "https://play.google.com/store/apps/details?id=com.ercument.sarmalix";
+
+  async function shareStreak() {
+    var n = state.streak, text = n > 0
+      ? "Sarmalix ile " + n + " gündür aralıksız çalışıyorum 🔥 Toplam " + state.xp + " XP!"
+      : "Sarmalix ile sınavlara ve İngilizceye düzenli çalışıyorum 📚";
+    var r = await N.share("Sarmalix", text, STORE_URL);
+    if (r === "copied") toast("Metin panoya kopyalandı.");
+    else if (r === "failed") toast("Bu cihazda paylaşım açılamadı.");
+  }
+
+  /** Yalnızca olumlu bir anın hemen ardından, 90 günde en fazla bir kez, Android'de sorar. */
+  function maybeAskReview() {
+    if (!N.isNative() || state.streak < 3 || state.xp < 150) return;
+    if (state.reviewAskedAt && C.daysBetween(state.reviewAskedAt, today()) < 90) return;
+    state.reviewAskedAt = today(); persist();
+    setTimeout(function () { N.requestReview(); }, 1200);
   }
 
   /* ---------- Ayarlar ---------- */
@@ -574,11 +652,12 @@
   async function testWorker() {
     if (!saveSettings(true)) return;
     var msg = $("settingsMsg");
-    if (!state.workerUrl) { msg.textContent = "Önce Worker adresini gir."; return; }
+    var target = effectiveUrl();
+    if (!target) { msg.textContent = "Henüz bir AI adresi tanımlı değil."; return; }
     msg.textContent = "Test ediliyor…";
     var controller = new AbortController(), t = setTimeout(function () { controller.abort(); }, 10000);
     try {
-      var res = await fetch(state.workerUrl, { method: "GET", signal: controller.signal });
+      var res = await fetch(target, { method: "GET", signal: controller.signal });
       var j = await res.json().catch(function () { return {}; });
       msg.textContent = res.ok && j.ok ? "Bağlantı başarılı ✅ (Worker v" + (j.version || "?") + ")" : "Adres yanıt verdi ama Sarmalix Worker'ı gibi görünmüyor.";
     } catch (e) { msg.textContent = "Ulaşılamadı. Adresi ve internetini kontrol et."; }
@@ -594,7 +673,7 @@
   }
 
   function exportBackup() {
-    var copy = JSON.parse(JSON.stringify(state)); copy.appToken = "";
+    var copy = JSON.parse(JSON.stringify(state)); copy.appToken = ""; copy.deviceId = "";
     var a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: "application/json" }));
     a.href = url; a.download = "sarmalix-yedek-" + today() + ".json";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -611,7 +690,7 @@
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { toast("Bu bir Sarmalix yedeği değil."); return; }
       var next = C.migrateState(parsed);
       if (!window.confirm("Mevcut veriler yedekteki verilerle değiştirilecek (" + next.cards.length + " kart, " + next.xp + " XP). Devam edilsin mi?")) return;
-      next.appToken = next.appToken || state.appToken; next.onboarded = true;
+      next.appToken = next.appToken || state.appToken; next.deviceId = state.deviceId; next.aiConsent = state.aiConsent; next.onboarded = true;
       state = C.rolloverDay(next, today());
       setTheme(state.theme); fillSettings(); persist(); renderAll(); toast("Yedek yüklendi.");
     };
@@ -636,7 +715,7 @@
   function finishOnboarding() {
     state.defaultExam = $("onExam").value; state.examDate = $("onDate").value; state.dailyGoal = Number($("onGoal").value) || 60;
     state.onboarded = true;
-    if ($("onStarter").checked) D.VOCAB.forEach(function (v) { addWord(v.en, v.tr); });
+    if ($("onStarter").checked) D.PACKS[0].words.forEach(function (v) { addWord(v.en, v.tr); });
     persist(); fillSettings(); renderAll();
     if ($("onboard").open) $("onboard").close();
     toast("Hazırsın! İlk odak oturumunu başlat 🚀");
@@ -694,7 +773,8 @@
       if (cs.currentId === c.id) { cs.currentId = null; cs.flipped = false; }
       persist(); renderCards();
     },
-    "starter-pack": addStarterPack,
+    "pack-add": addPack,
+    "share-streak": shareStreak,
     "ai-run": runAI,
     "ai-voice": function () {
       var mode = $("aiMode").value, btn = $("micBtn"); btn.textContent = "🎙️ Dinliyor…";
@@ -704,6 +784,7 @@
     },
     "ai-new": function () { ai.log = []; ai.history = []; ai.lastReply = ""; ai.cards = null; ai.image = null; $("imgStatus").style.display = "none"; renderLog(); },
     "ai-speak": function () { speak(ai.lastReply.replace(/[*`#]/g, ""), $("aiMode").value === "roleplay" ? "en-US" : "tr-TR", 0.95); },
+    "ai-report": reportReply,
     "ai-copy": function () {
       if (navigator.clipboard && ai.lastReply) navigator.clipboard.writeText(ai.lastReply).then(function () { toast("Kopyalandı."); }, function () { toast("Kopyalanamadı."); });
     },
@@ -751,8 +832,17 @@
 
   function renderAll() {
     renderHeader(); renderFocusStats(); renderDueBadge(); buildSubjects(); updateTimerUI();
-    renderShadow(); renderMatch(); renderReading(); renderOptic(); renderCards(); renderLog();
+    renderShadow(); renderMatch(); renderReading(); renderOptic(); renderCards(); renderLog(); renderQuota();
   }
+
+  /* ---------- Beklenmeyen hatalar ---------- */
+  var lastErrToast = 0;
+  function softFail(e) {
+    console.error("Sarmalix hatası:", e);
+    if (Date.now() - lastErrToast > 10000) { lastErrToast = Date.now(); toast("Bir sorun oluştu. Devam edemezsen uygulamayı yeniden aç."); }
+  }
+  window.addEventListener("error", function (ev) { softFail(ev.error || ev.message); });
+  window.addEventListener("unhandledrejection", function (ev) { softFail(ev.reason); });
 
   /* ---------- Başlat ---------- */
   setTheme(state.theme);

@@ -49,3 +49,38 @@ window.SarmalixContent = {
     "Experts [[advocate|savunmak]] a [[pragmatic|faydacı, pratik]] approach to learning: short daily sessions help students [[thrive|gelişmek, serpilmek]], whereas last-minute cramming tends to [[undermine|temelini sarsmak, zayıflatmak]] long-term memory."
   ]
 };
+
+(function (D) {
+  var academic = [
+    ["analyze","analiz etmek"],["assess","değerlendirmek"],["assume","varsaymak"],["attribute","-e atfetmek; özellik"],
+    ["consequence","sonuç, netice"],["constitute","oluşturmak"],["contradict","çelişmek"],["criteria","ölçütler"],
+    ["derive","türetmek, kaynaklanmak"],["distinguish","ayırt etmek"],["emphasize","vurgulamak"],["enhance","artırmak, geliştirmek"],
+    ["establish","kurmak, tesis etmek"],["estimate","tahmin etmek"],["evaluate","değerlendirmek"],["exceed","aşmak"],
+    ["exhibit","sergilemek"],["facilitate","kolaylaştırmak"],["fluctuate","dalgalanmak"],["hypothesis","hipotez, varsayım"],
+    ["illustrate","örneklemek, açıklamak"],["imply","ima etmek, gerektirmek"],["incorporate","içermek, bünyesine katmak"],
+    ["indicate","göstermek, belirtmek"],["infer","çıkarım yapmak"],["integrate","bütünleştirmek"],["interpret","yorumlamak"],
+    ["maintain","sürdürmek, korumak"],["modify","değiştirmek, uyarlamak"],["neglect","ihmal etmek"],["obtain","elde etmek"],
+    ["overcome","üstesinden gelmek"],["perceive","algılamak"],["predominantly","ağırlıklı olarak"],["reinforce","pekiştirmek"],
+    ["reveal","ortaya çıkarmak"],["significant","önemli, anlamlı"],["sustain","sürdürmek"],["trigger","tetiklemek"],
+    ["vulnerable","savunmasız, hassas"]
+  ];
+  var phrasal = [
+    ["give up","vazgeçmek"],["look up","(sözlükte) aramak"],["carry out","gerçekleştirmek"],["come up with","(fikir) bulmak"],
+    ["figure out","çözmek, anlamak"],["put off","ertelemek"],["turn down","reddetmek"],["run out of","tükenmek"],
+    ["take over","devralmak"],["set up","kurmak"],["bring up","gündeme getirmek; büyütmek"],["call off","iptal etmek"],
+    ["catch up with","yetişmek"],["cut down on","azaltmak"],["deal with","ele almak, başa çıkmak"],["end up","sonunda ... olmak"],
+    ["find out","öğrenmek, keşfetmek"],["get along with","iyi geçinmek"],["go on","devam etmek"],["hold on","beklemek"],
+    ["keep up with","ayak uydurmak"],["look forward to","sabırsızlıkla beklemek"],["make up for","telafi etmek"],["point out","belirtmek"],
+    ["put up with","katlanmak"],["rely on","güvenmek, bağlı olmak"],["take after","(aileye) benzemek"],["turn out","sonuçlanmak"],
+    ["work out","çözmek; spor yapmak"],["break down","bozulmak; yıkılmak"],["It's up to you","sana kalmış"],["by the way","bu arada"],
+    ["as far as I know","bildiğim kadarıyla"],["on the other hand","diğer yandan"],["in the long run","uzun vadede"],["sooner or later","er ya da geç"]
+  ];
+  function pack(id, name, desc, list) { return { id: id, name: name, desc: desc, words: list.map(function (w) { return { en: w[0], tr: w[1] }; }) }; }
+  D.PACKS = [
+    { id: "starter", name: "Başlangıç", desc: "Sık geçen sınav kelimeleri", words: D.VOCAB.slice() },
+    pack("academic", "YDS Akademik", "Akademik metinlerde sık geçen fiiller ve sıfatlar", academic),
+    pack("phrasal", "Fiil Kalıpları", "Phrasal verb ve günlük kalıplar", phrasal)
+  ];
+  var seen = {}; D.VOCAB = [];
+  D.PACKS.forEach(function (pk) { pk.words.forEach(function (w) { if (!seen[w.en]) { seen[w.en] = 1; D.VOCAB.push(w); } }); });
+})(window.SarmalixContent);

@@ -55,7 +55,7 @@ function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
   const headers = {
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Sarmalix-Token",
+    "Access-Control-Allow-Headers": "Content-Type, X-Sarmalix-Token, X-Sarmalix-Device",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -83,6 +83,39 @@ function rateLimited(ip, now = Date.now()) {
   }
   entry.count += 1;
   return entry.count > RATE_LIMIT;
+}
+
+// ---- Cihaz başına günlük kota (KV bağlıysa kalıcı, değilse isolate belleği) ----
+const DEVICE_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const memQuota = new Map();
+const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
+
+export function quotaLimit(env) {
+  const n = Number(env.DAILY_QUOTA);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 25;
+}
+
+export function identity(request) {
+  const dev = request.headers.get("X-Sarmalix-Device");
+  if (dev && DEVICE_RE.test(dev)) return "d:" + dev;
+  return "ip:" + (request.headers.get("CF-Connecting-IP") || "unknown");
+}
+
+export async function quotaUsed(env, id, now = new Date()) {
+  const key = `q:${id}:${dayKey(now)}`;
+  if (env.QUOTA) return Number(await env.QUOTA.get(key)) || 0;
+  return memQuota.get(key) || 0;
+}
+
+export async function quotaCharge(env, id, now = new Date()) {
+  const key = `q:${id}:${dayKey(now)}`;
+  const used = (await quotaUsed(env, id, now)) + 1;
+  if (env.QUOTA) await env.QUOTA.put(key, String(used), { expirationTtl: 172800 });
+  else {
+    memQuota.set(key, used);
+    if (memQuota.size > 5000) for (const k of memQuota.keys()) if (!k.endsWith(dayKey(now))) memQuota.delete(k);
+  }
+  return used;
 }
 
 export function buildUserText(mode, prompt, exam) {
@@ -154,13 +187,42 @@ async function callGemini(env, payload, signal) {
   return res;
 }
 
+async function handleReport(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (rateLimited("report:" + ip)) return json({ error: "Çok fazla istek." }, 429, request, env);
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 20000) return json({ error: "İstek çok büyük." }, 413, request, env);
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "Geçersiz JSON." }, 400, request, env);
+  }
+  if (!body || typeof body !== "object" || typeof body.reply !== "string" || !body.reply.trim()) {
+    return json({ error: "Bildirilecek içerik yok." }, 400, request, env);
+  }
+  const record = {
+    at: new Date().toISOString(),
+    mode: Object.hasOwn(MODES, body.mode) ? body.mode : "unknown",
+    reason: String(body.reason || "").slice(0, 300),
+    reply: body.reply.slice(0, 4000),
+    prompt: String(body.prompt || "").slice(0, 2000),
+    who: identity(request),
+  };
+  console.log("SARMALIX_REPORT " + JSON.stringify(record)); // wrangler tail / Workers Logs
+  if (env.REPORTS) {
+    await env.REPORTS.put(`r:${record.at}:${Math.random().toString(36).slice(2, 8)}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 * 90 });
+  }
+  return json({ ok: true }, 200, request, env);
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     }
     if (request.method === "GET") {
-      return json({ ok: true, service: "sarmalix-worker", version: 2 }, 200, request, env);
+      return json({ ok: true, service: "sarmalix-worker", version: 3, dailyQuota: quotaLimit(env) }, 200, request, env);
     }
     if (request.method !== "POST") {
       return json({ error: "Sadece POST desteklenir." }, 405, request, env);
@@ -173,6 +235,10 @@ export default {
     if (env.APP_TOKEN && request.headers.get("X-Sarmalix-Token") !== env.APP_TOKEN) {
       return json({ error: "Yetkisiz istek." }, 401, request, env);
     }
+
+    const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
+    if (pathname === "/report") return handleReport(request, env);
+
     if (!env.GEMINI_API_KEY) {
       return json({ error: "Sunucuda GEMINI_API_KEY tanımlı değil." }, 500, request, env);
     }
@@ -197,6 +263,13 @@ export default {
     const problem = validate(body);
     if (problem) return json({ error: problem }, 400, request, env);
 
+    const id = identity(request);
+    const limit = quotaLimit(env);
+    const usedBefore = await quotaUsed(env, id);
+    if (usedBefore >= limit) {
+      return json({ error: `Günlük ücretsiz AI hakkın (${limit}) doldu. Yarın yenilenir.`, quota: { limit, remaining: 0 } }, 429, request, env);
+    }
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
@@ -216,7 +289,8 @@ export default {
         return json({ error: blocked ? "İçerik güvenlik filtresine takıldı." : "Boş yanıt döndü, tekrar dene." }, 422, request, env);
       }
 
-      const out = { reply };
+      const used = await quotaCharge(env, id);
+      const out = { reply, quota: { limit, remaining: Math.max(0, limit - used) } };
       if (body.mode === "flashcards") {
         try {
           const cards = JSON.parse(reply);

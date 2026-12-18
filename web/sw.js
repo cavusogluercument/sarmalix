@@ -1,7 +1,7 @@
 /* Sarmalix service worker: uygulama kabuğunu çevrimdışı sunar. AI istekleri asla önbelleğe alınmaz. */
-const CACHE = "sarmalix-v2.0.0";
+const CACHE = "sarmalix-v2.1.0";
 const SHELL = [
-  "./", "index.html", "styles.css", "core.js", "native-bridge.js", "content.js", "app.js",
+  "./", "index.html", "styles.css", "core.js", "config.js", "native-bridge.js", "content.js", "app.js",
   "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png"
 ];
 

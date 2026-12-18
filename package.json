@@ -1,6 +1,6 @@
 {
   "name": "sarmalix",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Sarmalix - AI Destekli Akıllı Çalışma, SM-2 Flashcard, Dil Stüdyosu ve Sınav Hazırlık Android Uygulaması",
   "private": true,
   "scripts": {
@@ -10,12 +10,14 @@
     "cap:open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor-community/speech-recognition": "^8.0.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/cli": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/haptics": "^8.0.0",
-    "@capacitor/local-notifications": "^8.0.0"
+    "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/share": "^8.0.0"
   },
   "engines": {
     "node": ">=22"

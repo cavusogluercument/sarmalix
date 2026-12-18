@@ -63,6 +63,10 @@
           <div class="stat"><b id="statXP">0</b><span>Toplam XP</span></div>
         </div>
 
+        <div class="row center" style="margin-top:10px;">
+          <button class="secondary" data-action="share-streak">🔥 Serimi Paylaş</button>
+        </div>
+
         <h3>Son 7 Gün (dk)</h3>
         <div class="week" id="weekChart" aria-label="Son 7 günlük çalışma süresi"></div>
 
@@ -152,7 +156,10 @@
         </div>
         <div class="row center" style="margin-top:8px;">
           <button class="secondary" data-action="card-speak">🔊 Oku</button>
-          <button class="secondary" data-action="starter-pack" id="starterBtn">📦 Başlangıç Paketi</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <select id="packSelect" aria-label="Kart paketi" style="flex:1;min-width:0;"></select>
+          <button class="secondary" data-action="pack-add">📦 Ekle</button>
         </div>
         <p class="sub" style="margin-top:8px;text-align:center;">Kısayollar: Boşluk = çevir, 1-4 = değerlendir</p>
 
@@ -173,7 +180,8 @@
     <section id="tab-ai" class="tab-panel" role="tabpanel" aria-labelledby="nav-ai">
       <div class="card">
         <h2>AI Kişisel Eğitim Koçu</h2>
-        <p class="sub">Cloudflare Workers üzerinden Gemini. Bağlantı için Ayarlar'dan Worker adresini gir.</p>
+        <p class="sub">Google Gemini ile çalışır. Yanıtlar hatalı olabilir; önemli bilgileri doğrula.</p>
+        <div id="aiQuota" class="sub" aria-live="polite"></div>
         <label for="aiMode" class="sr-only">Mod</label>
         <select id="aiMode">
           <option value="qa">Soru-Cevap / Koçluk</option>
@@ -203,6 +211,7 @@
           <button class="secondary" data-action="ai-new" id="aiNewBtn">Yeni Sohbet</button>
           <button class="secondary" id="speakBtn" style="display:none;" data-action="ai-speak">🔊 Dinle</button>
           <button class="secondary" id="copyBtn" style="display:none;" data-action="ai-copy">📋 Kopyala</button>
+          <button class="secondary" id="reportBtn" style="display:none;" data-action="ai-report" aria-label="Bu yanıtı bildir">⚑ Bildir</button>
           <button class="success" id="importAiCardsBtn" style="display:none;" data-action="ai-import">Kartlara Aktar</button>
         </div>
       </div>
@@ -243,8 +252,9 @@
           <button class="secondary" data-action="reminder-off">Kapat</button>
         </div>
 
-        <h3>AI Bağlantısı</h3>
-        <label for="workerUrl">Cloudflare Worker Adresi</label>
+        <h3>Gelişmiş: AI Bağlantısı</h3>
+        <p class="sub">Varsayılan olarak Sarmalix'in AI hizmeti kullanılır. Kendi Cloudflare Worker'ını kullanmak istersen adresini gir, boş bırakırsan varsayılan kullanılır.</p>
+        <label for="workerUrl">Kendi Worker Adresin (isteğe bağlı)</label>
         <input id="workerUrl" type="url" placeholder="https://sarmalix-worker.<hesap>.workers.dev" autocomplete="off" />
         <label for="appToken">Erişim Anahtarı (isteğe bağlı)</label>
         <input id="appToken" type="password" placeholder="Worker'da APP_TOKEN tanımladıysan" autocomplete="off" />
@@ -302,6 +312,7 @@
   <div id="toasts" aria-live="polite"></div>
 
   <script src="core.js"></script>
+  <script src="config.js"></script>
   <script src="native-bridge.js"></script>
   <script src="content.js"></script>
   <script src="app.js"></script>

@@ -76,6 +76,9 @@ save(compose(512, "round"), "web", "icon-512.png")
 save(compose(192, "round"), "web", "icon-192.png")
 save(compose(512, "full", scale=0.5), "web", "icon-maskable-512.png")  # güvenli alan için daha küçük sarmal
 
+# Google Play mağaza ikonu: kare, tam dolu (Play köşeleri kendisi yuvarlar)
+save(compose(512, "full", scale=0.6), "store", "icon-512.png")
+
 # Android launcher ikonları
 legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 fg = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}

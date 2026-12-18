@@ -157,7 +157,7 @@
     return {
       v: STATE_VERSION, workerUrl: "", appToken: "", defaultExam: "KPSS", examDate: "", theme: "dark",
       dailyGoal: 60, minsToday: 0, studyDay: "", lastActive: "", streak: 0, longestStreak: 0, xp: 0, reviewsToday: 0,
-      onboarded: false, optic: {}, opticKey: {}, subjectMins: {}, history: {}, cards: [], aiHistory: []
+      onboarded: false, deviceId: "", aiConsent: false, quota: null, reviewAskedAt: "", optic: {}, opticKey: {}, subjectMins: {}, history: {}, cards: [], aiHistory: []
     };
   }
 
@@ -175,6 +175,10 @@
       s[k] = typeof s[k] === "string" ? s[k] : base[k];
     });
     if (["dark", "light", "sepia"].indexOf(s.theme) < 0) s.theme = "dark";
+    s.deviceId = typeof s.deviceId === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(s.deviceId) ? s.deviceId : "";
+    s.aiConsent = s.aiConsent === true;
+    s.reviewAskedAt = typeof s.reviewAskedAt === "string" ? s.reviewAskedAt : "";
+    s.quota = s.quota && typeof s.quota === "object" && Number.isFinite(s.quota.limit) && Number.isFinite(s.quota.remaining) ? { limit: s.quota.limit, remaining: s.quota.remaining, day: String(s.quota.day || "") } : null;
     ["optic", "opticKey", "subjectMins", "history"].forEach(function (k) {
       if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
     });

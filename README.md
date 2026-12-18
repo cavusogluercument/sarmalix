@@ -1,4 +1,4 @@
-# Sarmalix v2.0
+# Sarmalix v2.1
 
 **Sarmalix**, sınav hazırlığı ve dil öğrenimi için geliştirilmiş Android uygulamasıdır (Capacitor 8 + saf JavaScript). Verilerin yalnızca cihazında saklanır; hesap gerekmez.
 
@@ -7,8 +7,8 @@
 - **Gerçek SM-2 kartlar:** vade tarihli aralıklı tekrar, "bugün çalışılacaklar" kuyruğu, sonraki aralık önizlemesi, deste arama ve silme.
 - **Dil stüdyosu:** gölgeleme (dinle, yavaş dinle, konuş ve puanlan), 5'li kelime eşleştirme turları, dokununca desteye eklenen okuma parçaları.
 - **Dijital optik form:** 10/20/40 soru, cevap anahtarı ve net hesabı.
-- **AI koç (10 mod):** soru-cevap, İngilizce rol yapma, telaffuz, YDS, soru üretme, hata analizi, fotoğraftan özet, kart üretme, sözlü değerlendirme, haftalık program.
-- **Günlük hatırlatma, 3 tema, yedekleme (JSON), çevrimdışı çalışma.**
+- **AI koç (10 mod, günlük ücretsiz hak, yanıtı bildir):** soru-cevap, İngilizce rol yapma, telaffuz, YDS, soru üretme, hata analizi, fotoğraftan özet, kart üretme, sözlü değerlendirme, haftalık program.
+- **3 kart paketi (100 kelime/kalıp), seri paylaşımı, uygulama içi değerlendirme isteği (doğru anda), günlük hatırlatma, 3 tema, yedekleme (JSON), çevrimdışı çalışma.**
 
 ## 1. AI arka ucunu kur (Cloudflare Workers)
 ```bash
@@ -20,6 +20,8 @@ npx wrangler deploy
 Çıkan `https://sarmalix-worker.<hesap>.workers.dev` adresini uygulamada **Ayarlar → Cloudflare Worker Adresi** alanına gir ve **Bağlantıyı Test Et**'e bas.
 
 Worker güvenliği: API anahtarı sunucuda kalır ve header ile gönderilir; yalnızca uygulama kaynaklarına CORS izni verilir (`ALLOWED_ORIGINS` ile genişletilebilir); istek boyutu, metin uzunluğu ve IP başına hız sınırı vardır. Hız sınırı isolate başınadır, ciddi kötüye kullanım için Cloudflare Rate Limiting kuralı eklemeyi düşün.
+
+Herkese açık dağıtımda: `web/config.js` içindeki `WORKER_URL` alanına adresi yaz. Böylece kullanıcı hiçbir şey kurmadan AI'ı kullanır; **Ayarlar → Gelişmiş** bölümü kendi Worker'ını kullanmak isteyenler içindir. Kullanıcı başına günlük ücretsiz hak `DAILY_QUOTA` ile ayarlanır (varsayılan 25). Bildirilen AI yanıtları `/report` ile toplanır. Ayrıntılar ve maliyet uyarıları: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
 
 ## 2. APK al (GitHub Actions)
 - Her `main` push'u ve PR'da testler çalışır, ardından **Build Sarmalix Android APK** debug APK üretir (**Artifacts → Sarmalix-debug-apk**).
@@ -35,4 +37,4 @@ python3 scripts/make_icons.py   # ikonları yeniden üretir (Pillow gerekir)
 
 Yapı: `web/core.js` (saf mantık, test edilir) · `web/app.js` (arayüz) · `web/content.js` (içerik) · `web/native-bridge.js` (Capacitor köprüsü) · `worker/index.js` (AI proxy).
 
-Gizlilik: [PRIVACY.md](PRIVACY.md) · Mağaza metinleri: [STORE_LISTING.md](STORE_LISTING.md)
+Gizlilik: [PRIVACY.md](PRIVACY.md) · Mağaza metinleri: [STORE_LISTING.md](STORE_LISTING.md) · Yayın listesi: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md) · Görseller: `store/` (`node scripts/make_store_assets.js`)

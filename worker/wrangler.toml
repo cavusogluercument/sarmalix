@@ -4,9 +4,21 @@ compatibility_date = "2026-01-01"
 
 [vars]
 GEMINI_MODEL = "gemini-2.5-flash"
+# Cihaz başına günlük ücretsiz AI hakkı (maliyet kontrolü):
+DAILY_QUOTA = "25"
 # Tarayıcı/PWA olarak barındırırsan kaynağını virgülle ekle (Android uygulaması zaten izinli):
 # ALLOWED_ORIGINS = "https://sarmalix.example.com"
 
 # Gizli değerler (kod içine yazma):
 #   npx wrangler secret put GEMINI_API_KEY
 #   npx wrangler secret put APP_TOKEN        (isteğe bağlı, uygulamadaki "Erişim Anahtarı" ile aynı olmalı)
+
+# Kalıcı kota ve bildirim kaydı için (önerilir; yoksa kota isolate belleğinde tutulur):
+#   npx wrangler kv namespace create QUOTA      -> çıkan id'yi aşağıya yaz
+#   npx wrangler kv namespace create REPORTS
+# [[kv_namespaces]]
+# binding = "QUOTA"
+# id = "..."
+# [[kv_namespaces]]
+# binding = "REPORTS"
+# id = "..."

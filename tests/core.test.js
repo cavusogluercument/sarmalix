@@ -123,3 +123,10 @@ test("migrateState: geçersiz sayılar temiz varsayılana döner (ezilmez)", () 
   assert.deepEqual(s.cards, []);
   assert.deepEqual(C.migrateState([1, 2]).cards, []);
 });
+
+test("migrateState: deviceId/aiConsent/quota doğrulanır", () => {
+  const a = C.migrateState({ deviceId: "kısa", aiConsent: "evet", quota: { limit: "x" } });
+  assert.equal(a.deviceId, ""); assert.equal(a.aiConsent, false); assert.equal(a.quota, null);
+  const b = C.migrateState({ deviceId: "abcdef0123456789abcdef", aiConsent: true, quota: { limit: 25, remaining: 7, day: "2026-12-18" } });
+  assert.equal(b.deviceId, "abcdef0123456789abcdef"); assert.equal(b.aiConsent, true); assert.equal(b.quota.remaining, 7);
+});

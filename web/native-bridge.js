@@ -76,6 +76,26 @@
       return false;
     },
 
+    /** Google Play uygulama içi değerlendirme penceresi (yalnızca Android). */
+    async requestReview() {
+      try {
+        var R = plugins().InAppReview;
+        if (this.isNative() && R) { await R.requestReview(); return true; }
+      } catch (e) { console.warn("Değerlendirme isteği:", e); }
+      return false;
+    },
+
+    /** Paylaşım sayfası; yoksa Web Share, o da yoksa panoya kopyala. */
+    async share(title, text, url) {
+      try {
+        var S = plugins().Share;
+        if (this.isNative() && S) { await S.share({ title: title, text: text, url: url, dialogTitle: title }); return "shared"; }
+        if (navigator.share) { await navigator.share({ title: title, text: text, url: url }); return "shared"; }
+        if (navigator.clipboard) { await navigator.clipboard.writeText(text + " " + url); return "copied"; }
+      } catch (e) { if (e && e.name === "AbortError") return "cancelled"; console.warn("Paylaşım:", e); }
+      return "failed";
+    },
+
     async cancelDaily() { return this.cancel(DAILY_ID); },
 
     /** Sesle yazma: önce yerel eklenti, yoksa Web Speech API. onResult(metin), onError(mesaj), onEnd() */
