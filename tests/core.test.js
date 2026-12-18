@@ -135,3 +135,25 @@ test("migrateState: geminiKey yalnızca geçerli biçimde korunur", () => {
   assert.equal(C.migrateState({ geminiKey: "kısa" }).geminiKey, "");
   assert.equal(C.migrateState({ geminiKey: "AIzaSyTestKey_1234567890abcdef" }).geminiKey, "AIzaSyTestKey_1234567890abcdef");
 });
+
+test("içerik bütünlüğü: paketler tutarlı, okuma parçalarındaki işaretler geçerli", () => {
+  global.window = {};
+  delete require.cache[require.resolve("../web/content.js")];
+  require("../web/content.js");
+  const D = global.window.SarmalixContent;
+  assert.ok(D.PACKS.length >= 3);
+  const seen = new Set();
+  D.PACKS.forEach((pk) => pk.words.forEach((w) => {
+    assert.ok(w.en && w.tr && w.en.trim() === w.en && w.tr.trim() === w.tr, "boş/boşluklu: " + w.en);
+    assert.ok(!seen.has(w.en.toLowerCase()), "yinelenen kelime: " + w.en);
+    seen.add(w.en.toLowerCase());
+  }));
+  assert.equal(D.VOCAB.length, seen.size);
+  D.READINGS.forEach((text) => {
+    const opens = (text.match(/\[\[/g) || []).length, valid = (text.match(/\[\[[^|\]]+\|[^\]]+\]\]/g) || []).length;
+    assert.equal(opens, valid, "bozuk işaret: " + text.slice(0, 40));
+    assert.ok(valid >= 2);
+  });
+  D.SHADOW.forEach((x) => assert.ok(x.en.length > 15 && x.tr.length > 10));
+  delete global.window;
+});

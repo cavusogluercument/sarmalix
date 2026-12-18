@@ -17,8 +17,22 @@ jobs:
       - name: Unit tests (SM-2 çekirdeği + Worker)
         run: npm test
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright kur
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Arayüz testleri (tarayıcı, sahte Worker)
+        run: npm run test:e2e
+
   build:
-    needs: test
+    needs: [test, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

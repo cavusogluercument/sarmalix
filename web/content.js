@@ -44,8 +44,8 @@ window.SarmalixContent = {
 
   /* [[kelime|anlam]] biçimi vurgulanır; dokununca desteye eklenir. */
   READINGS: [
-    "Modern science increasingly relies on [[mitigate|hafifletmek, azaltmak]] strategies to reduce climate risks. Researchers argue that [[ubiquitous|her yerde bulunan]] sensors help cities [[corroborate|doğrulamak, desteklemek]] environmental data in real time.",
-    "Many students find it [[reluctant|isteksiz]] to review old notes, yet a [[comprehensive|kapsamlı]] revision plan makes the exam far more [[feasible|uygulanabilir, mümkün]]. Without it, even strong knowledge may [[deteriorate|kötüleşmek]] quickly.",
+    "Modern science increasingly looks for ways to [[mitigate|hafifletmek, azaltmak]] climate risks. Researchers argue that [[ubiquitous|her yerde bulunan]] sensors help cities [[corroborate|doğrulamak, desteklemek]] environmental data in real time.",
+    "Many students are [[reluctant|isteksiz]] to review old notes, yet a [[comprehensive|kapsamlı]] revision plan makes the exam far more [[feasible|uygulanabilir, mümkün]]. Without it, even strong knowledge may [[deteriorate|kötüleşmek]] quickly.",
     "Experts [[advocate|savunmak]] a [[pragmatic|faydacı, pratik]] approach to learning: short daily sessions help students [[thrive|gelişmek, serpilmek]], whereas last-minute cramming tends to [[undermine|temelini sarsmak, zayıflatmak]] long-term memory."
   ]
 };

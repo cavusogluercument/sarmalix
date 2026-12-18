@@ -24,6 +24,7 @@ Karar: AI **ücretsiz** sunulacak. Bunun için tasarım şöyle çalışır; her
   - Ücretsiz Gemini katmanında içerik Google tarafından ürün geliştirmede kullanılabildiği için "hizmet sağlayıcı" yerine **üçüncü tarafla paylaşım** olarak beyan etmek daha güvenli.
   - Amaç: uygulama işlevi, kötüye kullanımı önleme. Reklam ve analitik: yok.
   - Üçüncü tarafla paylaşım: Google (Gemini API).
+  - Android otomatik yedeği açıktır (`allowBackup`): uygulama verisi kullanıcının Google yedeğine girebilir. Data safety formunda yedeklemeyi buna göre değerlendir.
   - Aktarımda şifreleme: evet (HTTPS). Hesap yok, silme talebi yolu: verileri cihazdadır, "Tüm Veriyi Sil" ile silinir.
 - [ ] **Üretken yapay zekâ politikası:** yanıt başına "Bildir" düğmesi eklendi, ilk kullanımda veri paylaşımı onayı alınıyor, uygulama yanıtların hatalı olabileceğini söylüyor. Bildirimleri düzenli incele (`wrangler tail` veya `REPORTS` KV).
 - [ ] **Hedef kitle:** 13 yaş ve üzeri seç. Çocuklara yönelik seçeneğini işaretleme (Aile politikası getirir).
@@ -39,6 +40,7 @@ Karar: AI **ücretsiz** sunulacak. Bunun için tasarım şöyle çalışır; her
 ## 4) Test ve yayın
 - [ ] Release iş akışını çalıştır (`Release Sarmalix`), **AAB**'yi Play Console'a yükle. Play App Signing'i kabul et.
 - [ ] Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce **kapalı test** şartı olabilir (belirli sayıda test kullanıcısı, belirli gün). Güncel şartı Console'da kontrol et ve test grubunu önceden kur.
+- [ ] Odak bitiş bildirimi Android pil tasarrufu (Doze) nedeniyle birkaç dakika gecikebilir: tam zamanlı alarm izni (SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM) Play politikasında kısıtlıdır, bilerek eklenmedi. Uygulama açıldığında süre her zaman doğru görünür. Telefonda gecikmeyi ölç; kabul edilemezse izin için Play'e gerekçe sunmayı düşün.
 - [ ] Gerçek bir telefonda dene: ses tanıma, günlük hatırlatma, odak bitişi bildirimi, AI akışı, kota doluyken hata mesajı, yedek al/yükle.
 - [ ] Pre-launch raporunu (Console otomatik çalıştırır) incele.
 
