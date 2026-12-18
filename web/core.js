@@ -65,10 +65,12 @@
       c.due = t; // oturum içinde tekrar gösterilir
     } else {
       c.reps = (c.reps || 0) + 1;
-      if (c.reps === 1) c.interval = 1;
+      var prev = c.interval || 1;
+      if (button === 2) c.interval = c.reps === 1 ? 1 : c.reps === 2 ? 3 : Math.max(1, Math.round(prev * 1.2));
+      else if (c.reps === 1) c.interval = button === 4 ? 4 : 1;
       else if (c.reps === 2) c.interval = 6;
-      else c.interval = Math.max(1, Math.round((c.interval || 1) * c.ef));
-      if (button === 4) c.interval = Math.round(c.interval * 1.3);
+      else c.interval = Math.max(1, Math.round(prev * c.ef));
+      if (button === 4 && c.reps > 1) c.interval = Math.round(c.interval * 1.3);
       c.due = addDays(t, c.interval);
     }
     c.lastReviewed = t;
@@ -162,8 +164,8 @@
   /** Eski (v5.1) veya bozuk içe aktarılan veriyi güvenli şekilde v2'ye getirir. */
   function migrateState(raw) {
     var base = defaultState();
-    var src = raw && typeof raw === "object" ? raw : {};
-    var s = Object.assign(base, src);
+    var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    var s = Object.assign(defaultState(), src); // base ezilmemeli: geçersiz değerler için temiz varsayılan lazım
     s.v = STATE_VERSION;
     ["xp", "minsToday", "streak", "longestStreak", "dailyGoal", "reviewsToday"].forEach(function (k) {
       s[k] = Number.isFinite(Number(s[k])) ? Math.max(0, Math.round(Number(s[k]))) : base[k];

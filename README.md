@@ -1,6 +1,6 @@
 # Sarmalix v2.0
 
-**Sarmalix**, sınav hazırlığı ve dil öğrenimi için geliştirilmiş Android uygulamasıdır (Capacitor + saf JavaScript). Verilerin yalnızca cihazında saklanır; hesap gerekmez.
+**Sarmalix**, sınav hazırlığı ve dil öğrenimi için geliştirilmiş Android uygulamasıdır (Capacitor 8 + saf JavaScript). Verilerin yalnızca cihazında saklanır; hesap gerekmez.
 
 ## Özellikler
 - **Odak zamanlayıcı:** arka plana alınsa da doğru süre tutar, bitişte bildirim verir; günlük hedef, 7 günlük grafik, ders bazlı toplam, seri ve seviye sistemi.

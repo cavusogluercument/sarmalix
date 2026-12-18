@@ -90,7 +90,7 @@ export function buildUserText(mode, prompt, exam) {
   return `${examLine}${prompt || "(Metin yok, ekli görseli kullan.)"}`;
 }
 
-export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, history }) {
+export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, history }, model = "gemini-2.5-flash") {
   const contents = [];
   if (Array.isArray(history)) {
     for (const h of history.slice(-MAX_HISTORY)) {
@@ -105,8 +105,10 @@ export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, histo
   const payload = {
     systemInstruction: { parts: [{ text: MODES[mode] }] },
     contents,
-    generationConfig: { temperature: mode === "quiz" || mode === "flashcards" ? 0.6 : 0.8, maxOutputTokens: 2048 },
+    generationConfig: { temperature: mode === "quiz" || mode === "flashcards" ? 0.6 : 0.8, maxOutputTokens: 8192 },
   };
+  // Flash modellerde "düşünme" token'ları çıktı limitinden yer yer; kısa koçluk yanıtları için kapat.
+  if (/flash/i.test(model || "")) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
   if (mode === "flashcards") {
     payload.generationConfig.responseMimeType = "application/json";
@@ -198,7 +200,7 @@ export default {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
-      const res = await callGemini(env, buildPayload(body), controller.signal);
+      const res = await callGemini(env, buildPayload(body, env.GEMINI_MODEL || "gemini-2.5-flash"), controller.signal);
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {

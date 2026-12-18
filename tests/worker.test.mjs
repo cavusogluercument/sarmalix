@@ -83,3 +83,8 @@ test("hız sınırı: aynı IP 31. istekte 429", async () => {
     assert.equal(last.status, 429);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test("flash modelde düşünme kapatılır, pro modelde eklenmez", () => {
+  assert.equal(buildPayload({ mode: "qa", prompt: "x" }, "gemini-2.5-flash").generationConfig.thinkingConfig.thinkingBudget, 0);
+  assert.equal(buildPayload({ mode: "qa", prompt: "x" }, "gemini-2.5-pro").generationConfig.thinkingConfig, undefined);
+});

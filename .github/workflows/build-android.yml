@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Unit tests (SM-2 çekirdeği + Worker)
         run: npm test
 
@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Setup Java JDK
@@ -56,6 +56,21 @@ jobs:
 
       - name: Make Gradle executable
         run: chmod +x android/gradlew
+
+      - name: Use Google Maven Central Mirror
+        run: |
+          mkdir -p ~/.gradle
+          cat << 'EOF2' > ~/.gradle/init.gradle
+          allprojects {
+            repositories {
+              all { ArtifactRepository repo ->
+                if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org")) {
+                  repo.url = "https://maven-central.storage-download.googleapis.com/maven2/"
+                }
+              }
+            }
+          }
+          EOF2
 
       - name: Build Debug APK
         run: cd android && ./gradlew assembleDebug

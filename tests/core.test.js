@@ -105,3 +105,21 @@ test("levelInfo seviye atlar", () => {
   assert.equal(C.levelInfo(0).level, 1);
   assert.ok(C.levelInfo(500).level > 2);
 });
+
+test("SM-2: Zor < İyi < Kolay aralıkları olgun kartta sıralı", () => {
+  let c = C.newCard("a", "b", "2026-01-01");
+  c = C.review(c, 3, "2026-01-01"); c = C.review(c, 3, "2026-01-02"); c = C.review(c, 3, "2026-01-08");
+  const hard = C.review(c, 2, "2026-02-01").interval, good = C.review(c, 3, "2026-02-01").interval, easy = C.review(c, 4, "2026-02-01").interval;
+  assert.ok(hard < good && good < easy, [hard, good, easy].join("<"));
+  assert.equal(C.review(C.newCard("x", "y", "2026-01-01"), 4, "2026-01-01").interval, 4);
+});
+
+test("migrateState: geçersiz sayılar temiz varsayılana döner (ezilmez)", () => {
+  const s = C.migrateState({ xp: "abc", streak: -5, dailyGoal: "x", theme: 9, cards: 5 });
+  assert.equal(s.xp, 0);
+  assert.equal(s.streak, 0);
+  assert.equal(s.dailyGoal, 60);
+  assert.equal(s.theme, "dark");
+  assert.deepEqual(s.cards, []);
+  assert.deepEqual(C.migrateState([1, 2]).cards, []);
+});

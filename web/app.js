@@ -479,7 +479,7 @@
     ai.log.push({ who: "me", text: (prompt || "") + (ai.image ? (prompt ? "\n" : "") + "📷 (görsel eklendi)" : "") });
     ai.log.push({ who: "ai", text: "Düşünüyor…", pending: true });
     var body = { mode: mode, prompt: prompt, exam: state.defaultExam, imageBase64: ai.image || undefined, imageMime: ai.image ? ai.mime : undefined, history: useHistory ? ai.history : undefined };
-    $("aiPrompt").value = ""; ai.cards = null; ai.lastReply = "";
+    $("aiPrompt").value = ""; ai.cards = null;
     ai.busy = true; $("aiRunBtn").disabled = true; renderLog();
 
     var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 35000);
@@ -731,7 +731,7 @@
     if (e.key === "Enter" && e.target && e.target.id === "newCardBack") { e.preventDefault(); addManualCard(); return; }
     if (e.key === "Enter" && e.ctrlKey && e.target && e.target.id === "aiPrompt") { e.preventDefault(); runAI(); return; }
     if (activeTab !== "cards" || /INPUT|TEXTAREA|SELECT/.test(tag) || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === " " && tag !== "BUTTON") { e.preventDefault(); actions["card-flip"](); }
+    if (e.key === " " && (tag !== "BUTTON" || e.target.closest("nav"))) { e.preventDefault(); actions["card-flip"](); }
     else if (/^[1-4]$/.test(e.key)) rateCard(Number(e.key));
   });
 
