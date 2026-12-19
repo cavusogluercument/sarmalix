@@ -1,6 +1,6 @@
 {
   "name": "sarmalix",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Sarmalix - AI-powered study companion: SM-2 flashcards, language studio and exam prep Android app",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
     "icons": "python3 scripts/make_icons.py",
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",
-    "test:e2e": "node tests/e2e/ui.e2e.js && node tests/e2e/clock.e2e.js"
+    "test:e2e": "node tests/e2e/ui.e2e.js && node tests/e2e/clock.e2e.js && node tests/e2e/study.e2e.js"
   },
   "dependencies": {
     "@capacitor-community/in-app-review": "^8.0.0",

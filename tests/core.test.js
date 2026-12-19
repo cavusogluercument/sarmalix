@@ -157,3 +157,152 @@ test("content integrity: packs are consistent, markers in reading passages are v
   D.SHADOW.forEach((x) => assert.ok(x.en.length > 15 && x.tr.length > 10));
   delete global.window;
 });
+
+/* ---------- Study data: syllabus, plan, mistakes, mocks, quests, badges ---------- */
+const S = require("../web/syllabus.js");
+
+test("syllabus: every exam has unique topic keys and mock parts", () => {
+  for (const exam of S.exams()) {
+    const all = S.allTopics(exam), keys = new Set(all.map((t) => t.key));
+    assert.ok(all.length > 10, exam);
+    assert.equal(keys.size, all.length, "duplicate key in " + exam);
+    assert.ok(S.MOCK_PARTS[exam] && S.MOCK_PARTS[exam].length, "mock parts for " + exam);
+    assert.deepEqual(S.subjectsOf(exam), S.DATA[exam].map((g) => g.subject));
+  }
+});
+
+test("syllabusProgress counts done/started per subject", () => {
+  const list = S.allTopics("KPSS"), tr = { [list[0].key]: { s: 2, d: "" }, [list[1].key]: { s: 1, d: "" } };
+  const p = C.syllabusProgress(list, tr);
+  assert.equal(p.total, list.length);
+  assert.equal(p.done, 1);
+  assert.equal(p.started, 1);
+  assert.equal(p.bySubject["Türkçe"].done, 1);
+  assert.equal(C.syllabusProgress([], {}).pct, 0);
+});
+
+test("buildPlan: started topics first, then weak ones, then syllabus order", () => {
+  const list = S.allTopics("KPSS"), t = "2026-12-21"; // Monday
+  const tr = { [list[5].key]: { s: 1, d: t } }, weak = { [list[9].key]: 2 };
+  const plan = C.buildPlan({ topicList: list, tracker: tr, weak, today: t, examDate: "2027-01-20", dailyGoal: 90, days: 3 });
+  const first = plan.days[0].topics.map((x) => x.key);
+  assert.equal(first[0], list[5].key);
+  assert.equal(first[1], list[9].key);
+  assert.equal(plan.days.length, 3);
+  assert.equal(plan.days[0].date, t);
+});
+
+test("buildPlan: pace scales with days left, flags overload and finished syllabus", () => {
+  const list = S.allTopics("YKS"), t = "2026-12-21";
+  const relaxed = C.buildPlan({ topicList: list, today: t, examDate: "2027-12-21", dailyGoal: 60 });
+  assert.equal(relaxed.perDay, 1);
+  assert.equal(relaxed.onTrack, true);
+  const tight = C.buildPlan({ topicList: list, today: t, examDate: "2026-12-31", dailyGoal: 30 });
+  assert.equal(tight.overloaded, true);
+  assert.equal(tight.onTrack, false);
+  assert.ok(tight.days[0].topics.length >= 1 && tight.days[0].topics.length <= 4);
+  const all = {}; list.forEach((x) => { all[x.key] = { s: 2, d: t }; });
+  const done = C.buildPlan({ topicList: list, tracker: all, today: t, examDate: "2027-01-31", dailyGoal: 60 });
+  assert.equal(done.remaining, 0);
+  assert.equal(done.days[0].topics.length, 0);
+  assert.equal(C.buildPlan({ topicList: list, today: t, examDate: "", dailyGoal: 60 }).noDate, true);
+});
+
+test("buildPlan: Saturday is a mock-exam day, review block is a quarter of the goal", () => {
+  const plan = C.buildPlan({ topicList: S.allTopics("ALES"), today: "2026-12-21", examDate: "2027-03-01", dailyGoal: 120, days: 7 });
+  assert.deepEqual(plan.days.map((d) => d.mock), [false, false, false, false, false, true, false]);
+  assert.equal(plan.days[0].reviewMins, 30);
+});
+
+test("mockNet and mockSummary", () => {
+  assert.equal(C.mockNet([{ d: 30, y: 8 }, { d: 20, y: 4 }], 4), 47);
+  assert.equal(C.mockNet([{ d: 10, y: 5 }], 0), 10);
+  assert.equal(C.mockNet([{ d: 10, y: 6 }], 3), 8);
+  const sm = C.mockSummary([{ date: "2026-12-01", net: 40 }, { date: "2026-12-08", net: 55 }, { date: "2026-12-15", net: 50 }], 2);
+  assert.deepEqual([sm.best, sm.last, sm.delta, sm.avg, sm.nets.length], [55, 50, -5, 48.33, 2]);
+  assert.equal(C.mockSummary([], 5).count, 0);
+});
+
+test("mistakeStats groups by subject and weakTopicKeys counts per topic", () => {
+  const ms = [
+    { subject: "Matematik", topic: "Problemler", created: "2026-12-18", exam: "KPSS" },
+    { subject: "Matematik", topic: "Problemler", created: "2026-12-19", exam: "KPSS" },
+    { subject: "Tarih", topic: "Kurtuluş", created: "2026-10-01", exam: "KPSS" }
+  ];
+  const all = C.mistakeStats(ms, "2026-12-19");
+  assert.deepEqual(all.map((x) => [x.subject, x.n]), [["Matematik", 2], ["Tarih", 1]]);
+  assert.equal(C.mistakeStats(ms, "2026-12-19", 30).length, 1);
+  assert.deepEqual(C.weakTopicKeys(ms, "KPSS", 2), { "KPSS|Matematik|Problemler": 2 });
+});
+
+test("quests: deterministic, 3 per day, focus minutes always first", () => {
+  const a = C.questsForDay("2026-12-19"), b = C.questsForDay("2026-12-19");
+  assert.deepEqual(a.map((q) => q.id), b.map((q) => q.id));
+  assert.equal(a.length, 3);
+  assert.equal(a[0].id, "mins");
+  assert.equal(new Set(a.map((q) => q.id)).size, 3);
+  const seen = new Set();
+  for (let d = 1; d <= 28; d++) C.questsForDay("2026-12-" + String(d).padStart(2, "0")).forEach((q) => seen.add(q.id));
+  assert.ok(seen.size >= 5, "quest variety across days");
+});
+
+test("claimQuests awards once, plus a bonus when all are done; daily reset clears them", () => {
+  const day = "2026-12-19", s = C.defaultState();
+  s.studyDay = day;
+  const qs = C.questsForDay(day);
+  s.minsToday = 30;
+  let r = C.claimQuests(s, day);
+  assert.equal(r.claimed.length, 1);
+  assert.equal(r.xp, 30);
+  assert.equal(C.claimQuests(s, day).xp, 0, "no double award");
+  qs.slice(1).forEach((q) => { const [a, b] = q.stat.split("."); if (b) s[a][b] = q.goal; else s[a] = q.goal; });
+  r = C.claimQuests(s, day);
+  assert.equal(r.all, true);
+  assert.equal(r.xp, qs[1].xp + qs[2].xp + C.ALL_QUESTS_BONUS);
+  assert.equal(C.claimQuests(s, day).xp, 0);
+  C.rolloverDay(s, "2026-12-20");
+  assert.deepEqual(s.questsDone, {});
+  assert.deepEqual(s.daily, {});
+});
+
+test("badges: awarded once when the condition is met", () => {
+  const s = C.defaultState();
+  assert.deepEqual(C.evaluateBadges(s, "2026-12-19"), []);
+  s.totals.mins = 1; s.longestStreak = 7; s.xp = 100 + 135 + 182 + 246; // level 5
+  const fresh = C.evaluateBadges(s, "2026-12-19");
+  assert.ok(["first_focus", "streak_3", "streak_7", "level_5"].every((id) => fresh.includes(id)), fresh.join());
+  assert.equal(s.badges.streak_7, "2026-12-19");
+  assert.deepEqual(C.evaluateBadges(s, "2026-12-20"), []);
+  assert.equal(s.badges.first_focus, "2026-12-19", "earn date is kept");
+});
+
+test("heatmap: Monday-aligned columns, future days are -1, heatLevel buckets", () => {
+  const cols = C.heatmap({ "2026-12-18": 45, "2026-12-19": 10 }, "2026-12-19", 4); // Saturday
+  assert.equal(cols.length, 4);
+  assert.ok(cols.every((c) => c.length === 7));
+  assert.equal(cols[3][5].date, "2026-12-19");
+  assert.equal(cols[3][6].mins, -1);
+  assert.equal(cols[3][4].mins, 45);
+  assert.deepEqual([C.heatLevel(-1, 60), C.heatLevel(0, 60), C.heatLevel(10, 60), C.heatLevel(20, 60), C.heatLevel(40, 60), C.heatLevel(60, 60)], [-1, 0, 1, 2, 3, 4]);
+});
+
+test("migrateState: study data is validated and cleaned", () => {
+  const s = C.migrateState({
+    topics: { "KPSS|Tarih|x": { s: 2, d: "2026-12-01" }, bad: { s: 9 }, zero: { s: 0 } },
+    mistakes: [{ text: "soru", subject: "Tarih" }, { text: "" }, null],
+    mocks: [{ name: "D1", date: "2026-12-01", penalty: 7, parts: [{ name: "T", d: 30, y: 8 }] }, { parts: "x" }],
+    badges: { streak_7: "2026-12-01", unknown: "2026-12-01" }, totals: { mins: "12", x: "abc" }, daily: [], questsDone: { mins: true, y: "no" }
+  });
+  assert.deepEqual(Object.keys(s.topics), ["KPSS|Tarih|x"]);
+  assert.equal(s.mistakes.length, 1);
+  assert.ok(s.mistakes[0].id && s.mistakes[0].created);
+  assert.equal(s.mocks.length, 1);
+  assert.equal(s.mocks[0].penalty, 4);
+  assert.equal(s.mocks[0].net, 28);
+  assert.deepEqual(Object.keys(s.badges), ["streak_7"]);
+  assert.deepEqual(s.totals, { mins: 12 });
+  assert.deepEqual(s.daily, {});
+  assert.deepEqual(s.questsDone, { mins: true });
+  const fresh = C.migrateState(null);
+  assert.deepEqual([fresh.topics, fresh.mistakes, fresh.mocks], [{}, [], []]);
+});

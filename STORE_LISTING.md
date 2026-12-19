@@ -11,7 +11,9 @@ The app interface and AI coach are in Turkish and target Turkish exam candidates
 **Full description:**
 Sarmalix puts everything you need for exams such as KPSS, YKS, YDS and ALES in one place (the app itself is in Turkish).
 
-⏱️ Focus: Pomodoro-style timer, daily goal, streaks and levels
+🎯 Plan: syllabus checklists for YKS, KPSS, YDS and ALES with an automatic weekly study plan
+📊 Mock exams and mistake notebook: track your net score, turn wrong answers into flashcards
+⏱️ Focus: Pomodoro-style timer, daily goal, streaks, daily quests and badges
 🃏 Smart cards: scientifically spaced repetition with SM-2. The app tells you what to study today
 🗣️ Language studio: shadowing for pronunciation, word matching, daily reading
 📝 Optical sheet: enter the answer key and see your net score instantly
@@ -30,7 +32,9 @@ Sarmalix puts everything you need for exams such as KPSS, YKS, YDS and ALES in o
 **Uzun açıklama:**
 Sarmalix; KPSS, YKS, YDS ve ALES gibi sınavlara hazırlanırken ihtiyacın olan her şeyi tek yerde toplar.
 
-⏱️ Odak: Pomodoro tarzı sayaç, günlük hedef, seri ve seviye sistemi
+🎯 Plan: YKS, KPSS, YDS ve ALES konu listeleri ve sınav tarihine göre otomatik haftalık program
+📊 Deneme ve yanlış defteri: netini takip et, yanlışlarını kartlara çevir
+⏱️ Odak: Pomodoro tarzı sayaç, günlük hedef, seri, günlük görevler ve rozetler
 🃏 Akıllı kartlar: SM-2 ile bilimsel aralıklı tekrar. Bugün ne çalışacağını uygulama söyler
 🗣️ Dil stüdyosu: Gölgeleme ile telaffuz, kelime eşleştirme, günlük okuma
 📝 Optik form: Cevap anahtarı gir, netini anında gör
@@ -38,7 +42,7 @@ Sarmalix; KPSS, YKS, YDS ve ALES gibi sınavlara hazırlanırken ihtiyacın olan
 🔒 Hesap yok, reklam yok. Verilerin cihazında kalır. AI Koç'u kullanırsan yazdığın metin Google Gemini'ye gönderilir; kişisel bilgi yazma. AI yanıtları hatalı olabilir.
 
 ## Assets
-Ready in `store/`: `icon-512.png` (store icon), `feature-graphic.png` (1024x500), `screenshots/phone-*.png` (1080x1920, 6 files).
+Ready in `store/`: `icon-512.png` (store icon), `feature-graphic.png` (1024x500), `screenshots/phone-*.png` (1080x1920, 8 files).
 To regenerate: `node scripts/make_store_assets.js`. The data shown is sample data (for the store images); the UI is the real app interface.
 
 ## Note

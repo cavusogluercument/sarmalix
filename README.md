@@ -3,10 +3,12 @@
 **Sarmalix** is an Android app for exam preparation and language learning (Capacitor 8 + vanilla JavaScript). Your data stays on your device; no account is required.
 
 ## Features
+- **Plan:** syllabus checklists for YKS, KPSS, YDS and ALES with per-subject progress, and an automatic 7-day plan that adapts to your exam date and daily goal (started and weak topics first).
+- **Exam tab:** digital optical sheet, **mock-exam log** (net score trend, best/average, timed exam countdown) and a **mistake notebook** that can turn wrong answers into SM-2 cards.
+- **Motivation:** 3 daily quests, 17 badges, a 12-week study heatmap, levels and streaks.
 - **Focus timer:** keeps accurate time even in the background and notifies you when it ends; daily goal, 7-day chart, per-subject totals, streaks and a level system.
 - **Real SM-2 flashcards:** due-date based spaced repetition, a "due today" queue, next-interval preview, deck search and deletion.
 - **Language studio:** shadowing (listen, slow playback, speak and get scored), 5-pair word-matching rounds, reading passages whose words can be added to your deck with a tap.
-- **Digital optical answer sheet:** 10/20/40 questions, answer key and net score.
 - **AI coach (10 modes, free daily allowance, report a reply):** Q&A, English role-play, pronunciation, YDS-style exam prep, question generation, mistake analysis, summary from a photo, flashcard generation, viva practice, weekly planner.
 - **3 card packs (100 words/phrases), streak sharing, in-app review prompt (at the right moment), daily reminder, 3 themes, JSON backup, offline support.**
 
@@ -33,11 +35,12 @@ For a public release, put the address in `WORKER_URL` in `web/config.js`. Users 
 ## Development
 ```bash
 npm install
-npm test                 # SM-2, streaks, backup migration and Worker tests
+npm test                 # SM-2, streaks, plan, quests, badges, backup migration and Worker tests
+npm run test:e2e         # browser UI tests (needs Playwright)
 python3 scripts/make_icons.py   # regenerate icons (requires Pillow)
 ```
 You can open the `web/` folder with any static server to try the app in a browser (speech recognition and daily notifications only fully work on Android).
 
-Structure: `web/core.js` (pure logic, tested) · `web/app.js` (UI) · `web/content.js` (content) · `web/native-bridge.js` (Capacitor bridge) · `worker/index.js` (AI proxy).
+Structure: `web/core.js` (pure logic, tested) · `web/app.js` (UI) · `web/content.js` (content) · `web/syllabus.js` (exam topics) · `web/native-bridge.js` (Capacitor bridge) · `worker/index.js` (AI proxy).
 
 Privacy: [PRIVACY.md](PRIVACY.md) · Store texts: [STORE_LISTING.md](STORE_LISTING.md) · Release checklist: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md) · Visuals: `store/` (`node scripts/make_store_assets.js`)

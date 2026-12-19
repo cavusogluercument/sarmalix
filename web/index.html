@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#070b14" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https: http://localhost:* ; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
-  <meta name="description" content="Sarmalix: odak zamanlayıcı, SM-2 aralıklı tekrar kartları, dil stüdyosu ve AI eğitim koçu." />
+  <meta name="description" content="Sarmalix: konu takibi ve çalışma planı, deneme ve yanlış defteri, odak zamanlayıcı, SM-2 kartlar, dil stüdyosu ve AI eğitim koçu." />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -24,6 +24,10 @@
   <main>
     <!-- 1. FOCUS -->
     <section id="tab-focus" class="tab-panel active" role="tabpanel" aria-labelledby="nav-focus">
+      <div class="card" id="questCard">
+        <div class="row between"><h2>Günlük Görevler</h2><span class="sub" id="questSummary" style="margin:0;"></span></div>
+        <div id="questList"></div>
+      </div>
       <div class="card">
         <h2>Odak Zamanlayıcı</h2>
         <div class="chips" id="subjectChips" role="listbox" aria-label="Ders seç"></div>
@@ -83,6 +87,35 @@
       </div>
     </section>
 
+    <!-- 1b. PLAN -->
+    <section id="tab-plan" class="tab-panel" role="tabpanel" aria-labelledby="nav-plan">
+      <div class="card">
+        <h2>Hedef Yolun</h2>
+        <div id="planHeader"></div>
+      </div>
+      <div class="card">
+        <h2>Haftalık Plan</h2>
+        <p class="sub">Kalan konular sınav tarihine ve günlük hedefine göre bölünür. Başladığın ve yanlış yaptığın konular öne alınır.</p>
+        <div id="planDays"></div>
+      </div>
+      <div class="card">
+        <h2>Konu Takibi</h2>
+        <p class="sub">Konuya dokun: Başlanmadı → Çalışılıyor → Tamam. Hedef sınavı Ayarlar'dan değiştirebilirsin.</p>
+        <div id="syllabusList"></div>
+      </div>
+      <div class="card">
+        <h2>Çalışma Haritası</h2>
+        <p class="sub">Son 12 haftada her gün ne kadar çalıştığın.</p>
+        <div id="heatmap" class="heatmap" aria-label="Son 12 haftalık çalışma haritası"></div>
+        <div class="heat-legend"><span>Az</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>Çok</span></div>
+      </div>
+      <div class="card">
+        <h2>Rozetler</h2>
+        <p class="sub" id="badgeSummary"></p>
+        <div id="badgeGrid" class="badges"></div>
+      </div>
+    </section>
+
     <!-- 2. LANGUAGE -->
     <section id="tab-lang" class="tab-panel" role="tabpanel" aria-labelledby="nav-lang">
       <div class="card">
@@ -121,6 +154,12 @@
 
     <!-- 3. OPTICAL SHEET -->
     <section id="tab-optic" class="tab-panel" role="tabpanel" aria-labelledby="nav-optic">
+      <div class="chips" style="margin-bottom:10px;" role="tablist" aria-label="Sınav bölümleri">
+        <button class="chip active" data-action="exam-sub" data-sub="optic">📝 Optik</button>
+        <button class="chip" data-action="exam-sub" data-sub="mock">📊 Denemeler</button>
+        <button class="chip" data-action="exam-sub" data-sub="mistakes">📒 Yanlış Defteri</button>
+      </div>
+      <div class="sub-panel active" id="sub-optic">
       <div class="card">
         <h2>Dijital Optik Form</h2>
         <div class="row between">
@@ -139,6 +178,69 @@
         <div id="opticContainer" style="margin-top:4px;max-height:340px;overflow-y:auto;"></div>
         <button class="block" style="margin-top:10px;" data-action="optic-score">Sonucu Hesapla &amp; XP Kazan</button>
         <div id="opticResult" class="ai-output" style="display:none;" aria-live="polite"></div>
+      </div>
+      </div>
+
+      <div class="sub-panel" id="sub-mock">
+        <div class="card">
+          <h2>Deneme Gelişimin</h2>
+          <p class="sub">Çözdüğün denemenin doğru/yanlış sayılarını gir; net ve gelişimin burada görünür.</p>
+          <div class="stats" id="mockSummary"></div>
+          <div id="mockChart" class="mock-chart" aria-label="Deneme net grafiği"></div>
+        </div>
+        <div class="card">
+          <h2>Süreli Deneme</h2>
+          <p class="sub">Gerçek sınav gibi çalış: süreyi seç, başlat. Süre bitince haber verir.</p>
+          <div class="row">
+            <select id="examMinutes" aria-label="Deneme süresi" style="width:auto;">
+              <option value="30">30 dk</option><option value="40">40 dk</option><option value="75">75 dk</option>
+              <option value="120">120 dk</option><option value="135" selected>135 dk</option><option value="180">180 dk</option>
+            </select>
+            <button id="examTimerBtn" data-action="exam-timer">Başlat</button>
+            <span class="timer-mini" id="examTimerDisplay" role="timer" aria-live="off">135:00</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Yeni Deneme Ekle</h2>
+          <label for="mockName">Ad</label>
+          <input id="mockName" maxlength="80" placeholder="Örn. TYT Deneme 3" />
+          <div class="grid-2">
+            <div><label for="mockDate">Tarih</label><input type="date" id="mockDate" /></div>
+            <div><label for="mockPenalty">Yanlış cezası</label>
+              <select id="mockPenalty"><option value="4">4 yanlış 1 doğru</option><option value="3">3 yanlış 1 doğru</option><option value="0">Ceza yok</option></select></div>
+          </div>
+          <div id="mockParts"></div>
+          <p class="sub" id="mockNetPreview" style="margin-top:8px;"></p>
+          <button class="block" data-action="mock-save">Denemeyi Kaydet &amp; XP Kazan</button>
+        </div>
+        <div class="card">
+          <h2>Geçmiş Denemeler</h2>
+          <div id="mockList"></div>
+        </div>
+      </div>
+
+      <div class="sub-panel" id="sub-mistakes">
+        <div class="card">
+          <h2>Yanlış Defteri</h2>
+          <p class="sub">Yanlış yaptığın soruları kaydet, kartlara çevirip aralıklı tekrar et. En çok yanlış yaptığın konular planında öne alınır.</p>
+          <div id="mistakeStats"></div>
+        </div>
+        <div class="card">
+          <h2>Yeni Yanlış Ekle</h2>
+          <label for="mSubject">Ders</label><select id="mSubject"></select>
+          <label for="mTopic">Konu</label><select id="mTopic"></select>
+          <label for="mText">Soru / ne yanlış yaptın?</label>
+          <textarea id="mText" maxlength="600" placeholder="Soruyu veya yanlış yaptığın noktayı kısaca yaz"></textarea>
+          <label for="mAnswer">Doğru cevap / çözüm</label>
+          <input id="mAnswer" maxlength="300" />
+          <button class="block" style="margin-top:10px;" data-action="mistake-add">Deftere Ekle</button>
+          <button class="secondary block" style="margin-top:8px;" data-action="mistake-from-optic">Optik formdaki yanlışları ekle</button>
+        </div>
+        <div class="card">
+          <h2>Kayıtlar</h2>
+          <select id="mFilter" aria-label="Derse göre filtrele"></select>
+          <div id="mistakeList" style="margin-top:8px;"></div>
+        </div>
       </div>
     </section>
 
@@ -287,8 +389,9 @@
 
   <nav role="tablist" aria-label="Ana gezinme">
     <button class="active" id="nav-focus" role="tab" aria-selected="true" data-action="goto" data-tab="focus"><span class="ico" aria-hidden="true">⏱️</span>Odak</button>
+    <button id="nav-plan" role="tab" aria-selected="false" data-action="goto" data-tab="plan"><span class="ico" aria-hidden="true">🎯</span>Plan</button>
     <button id="nav-lang" role="tab" aria-selected="false" data-action="goto" data-tab="lang"><span class="ico" aria-hidden="true">🗣️</span>Dil</button>
-    <button id="nav-optic" role="tab" aria-selected="false" data-action="goto" data-tab="optic"><span class="ico" aria-hidden="true">📝</span>Optik</button>
+    <button id="nav-optic" role="tab" aria-selected="false" data-action="goto" data-tab="optic"><span class="ico" aria-hidden="true">📝</span>Sınav</button>
     <button id="nav-cards" role="tab" aria-selected="false" data-action="goto" data-tab="cards"><span class="ico" aria-hidden="true">🃏</span>Kartlar<span class="badge" id="dueBadge" style="display:none;">0</span></button>
     <button id="nav-ai" role="tab" aria-selected="false" data-action="goto" data-tab="ai"><span class="ico" aria-hidden="true">✨</span>AI Koç</button>
     <button id="nav-settings" role="tab" aria-selected="false" data-action="goto" data-tab="settings"><span class="ico" aria-hidden="true">⚙️</span>Ayarlar</button>
@@ -323,6 +426,7 @@
   <script src="config.js"></script>
   <script src="native-bridge.js"></script>
   <script src="content.js"></script>
+  <script src="syllabus.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

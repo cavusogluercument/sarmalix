@@ -3,7 +3,7 @@
   "use strict";
 
   var C = window.SarmalixCore, N = window.SarmalixNative, D = window.SarmalixContent;
-  var APP_VERSION = "2.1.0";
+  var APP_VERSION = "2.2.0";
   var STORE = "sarmalix_state_v2";
   var OLD_STORES = ["sarmalix_state_v51"];
   var LEGACY_GUESS_URL = "https://sarmalix-worker.sarmalix.workers.dev";
@@ -49,16 +49,18 @@
 
   function pruneHistory() {
     var keys = Object.keys(state.history).sort();
-    while (keys.length > 60) delete state.history[keys.shift()];
+    while (keys.length > 120) delete state.history[keys.shift()];
   }
 
   function persist() {
+    gamify();
     pruneHistory();
     try { localStorage.setItem(STORE, JSON.stringify(state)); }
     catch (e) {
       if (!storageWarned) { storageWarned = true; toast("Kayıt alanı dolu veya kapalı: ilerleme saklanamıyor."); }
     }
-    renderHeader(); renderFocusStats(); renderDueBadge();
+    renderHeader(); renderFocusStats(); renderDueBadge(); renderQuests();
+    if (activeTab === "plan") renderPlan();
   }
 
   function activity() { C.rolloverDay(state, today()); C.touchStreak(state, today()); }
@@ -90,7 +92,7 @@
   }
 
   /* ---------- Tabs ---------- */
-  var TABS = ["focus", "lang", "optic", "cards", "ai", "settings"];
+  var TABS = ["focus", "plan", "lang", "optic", "cards", "ai", "settings"];
   var activeTab = "focus";
 
   function goto(id) {
@@ -103,7 +105,8 @@
       b.classList.toggle("active", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
-    if (id === "optic") renderOptic();
+    if (id === "plan") renderPlan();
+    if (id === "optic") { renderOptic(); renderExamSub(); }
     if (id === "cards") renderCards();
     if (id === "lang") { renderMatch(); renderReading(); }
     if (id === "focus") renderFocusStats();
@@ -162,6 +165,7 @@
       state.minsToday++;
       state.subjectMins[subject] = (state.subjectMins[subject] || 0) + 1;
       state.history[today()] = (state.history[today()] || 0) + 1;
+      bumpTotal("mins");
       addXP(2);
       credited = true;
     }
@@ -281,7 +285,7 @@
       var out = $("shadowScore"); out.style.display = "block";
       out.innerHTML = renderMarkdown("**Algılanan:** " + spoken + "\n**Doğruluk:** %" + r.percent + " (+" + xp + " XP)" +
         (r.missed.length ? "\n**Eksik/yanlış kelimeler:** " + r.missed.join(", ") : "\nMükemmel! 🎉"));
-      activity(); addXP(xp); persist();
+      activity(); addXP(xp); if (r.percent >= 50) bumpDaily("shadow"); persist();
     }, function (msg) { toast(msg); }, function () { shadowBusy = false; btn.textContent = "🎤 Tekrar Et"; });
   }
 
@@ -313,7 +317,7 @@
     if (match.sel === id) {
       match.done.push(id); match.sel = null; $("matchMsg").textContent = "Doğru! 🎉";
       if (match.done.length === match.items.length && !match.rewarded) {
-        match.rewarded = true; activity(); addXP(15); persist(); $("matchMsg").textContent = "Tur tamam! +15 XP 🎯"; N.vibrate("MEDIUM");
+        match.rewarded = true; activity(); addXP(15); bumpDaily("match"); persist(); $("matchMsg").textContent = "Tur tamam! +15 XP 🎯"; N.vibrate("MEDIUM");
       }
     } else { match.sel = null; $("matchMsg").textContent = "Tekrar dene."; N.vibrate("LIGHT"); }
     renderMatch();
@@ -369,7 +373,7 @@
     var lines = r.hasKey
       ? "**Doğru:** " + r.correct + "  **Yanlış:** " + r.wrong + "  **Boş:** " + r.blank + "\n**Net:** " + r.net
       : "**İşaretlenen:** " + r.marked + "/" + n + "  **Boş:** " + r.blank + "\nNet için Cevap Anahtarı sekmesinden doğru cevapları gir.";
-    if (awarded) { state.opticSig = sig; activity(); addXP(xp); persist(); }
+    if (awarded) { state.opticSig = sig; activity(); addXP(xp); bumpDaily("optic"); persist(); }
     el.innerHTML = renderMarkdown(lines + "\n" + (awarded ? "+" + xp + " XP" : "Aynı form için XP zaten verildi."));
   }
 
@@ -418,7 +422,7 @@
     var idx = state.cards.findIndex(function (c) { return c.id === card.id; });
     if (idx < 0) return;
     state.cards[idx] = C.review(card, q, today());
-    activity(); state.reviewsToday++; addXP(q === 1 ? 1 : 5);
+    activity(); state.reviewsToday++; bumpTotal("reviews"); addXP(q === 1 ? 1 : 5);
     cs.skipId = q === 1 ? card.id : null; cs.currentId = null; cs.flipped = false;
     persist(); renderCards();
     if (!C.dueCards(state.cards, today()).length && state.reviewsToday >= 10) maybeAskReview();
@@ -602,6 +606,302 @@
     toast(n ? n + " kart eklendi." : "Bu kartlar zaten destede.");
   }
 
+  /* ---------- Study: quests, badges, plan, topics, heatmap ---------- */
+  var SY = window.SarmalixSyllabus;
+  var DAY_NAMES = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+  var openSubjects = {};
+  var gamifying = false;
+
+  function bumpTotal(k, n) { state.totals[k] = (state.totals[k] || 0) + (n || 1); }
+  function bumpDaily(k) { state.daily[k] = (state.daily[k] || 0) + 1; }
+
+  /** Recomputes derived counters, pays out finished quests and awards badges. Called from persist(). */
+  function gamify() {
+    if (gamifying) return;
+    gamifying = true;
+    try {
+      var t = today(), done = 0, doneToday = 0;
+      Object.keys(state.topics).forEach(function (k) {
+        if (state.topics[k].s !== 2) return;
+        done++;
+        if (state.topics[k].d === t) doneToday++;
+      });
+      state.totals.topics = done;
+      state.daily.topic = doneToday;
+      state.daily.mistake = state.mistakes.filter(function (m) { return m.created === t; }).length;
+      var r = C.claimQuests(state, t);
+      if (r.xp) {
+        r.claimed.forEach(function (q) { toast("Görev tamam: " + (D.QUEST_LABELS[q.id] || q.id) + " +" + q.xp + " XP"); });
+        if (r.all) toast("Bugünün tüm görevleri tamam! +" + C.ALL_QUESTS_BONUS + " bonus XP 💯");
+        addXP(r.xp);
+      }
+      var fresh = C.evaluateBadges(state, t);
+      if (fresh.length > 2) { toast(fresh.length + " yeni rozet kazandın! 🏅 (Plan sekmesinde gör)"); N.vibrate("MEDIUM"); }
+      else fresh.forEach(function (id) {
+        var b = D.BADGES[id]; if (b) { toast("Yeni rozet: " + b.icon + " " + b.title); N.vibrate("MEDIUM"); }
+      });
+    } finally { gamifying = false; }
+  }
+
+  function renderQuests() {
+    var list = C.questStatus(state, today()), done = list.filter(function (q) { return q.done; }).length;
+    $("questSummary").textContent = done + "/" + list.length + (done === list.length ? " 🎉" : "");
+    $("questList").innerHTML = list.map(function (q) {
+      var pct = Math.min(100, Math.round((q.value / q.goal) * 100));
+      return '<div class="quest' + (q.done ? " done" : "") + '"><span class="q-title">' + (q.done ? "✅ " : "") + esc(D.QUEST_LABELS[q.id] || q.id) +
+        '</span><span class="q-xp">+' + q.xp + ' XP</span><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + q.goal + '" aria-valuenow="' + Math.min(q.value, q.goal) + '"><i style="width:' + pct + '%"></i></div></div>';
+    }).join("");
+  }
+
+  function examTopics() { return SY ? SY.allTopics(state.defaultExam) : []; }
+
+  function topicButton(t) {
+    var st = state.topics[t.key] ? state.topics[t.key].s : 0, ico = st === 2 ? "✅" : st === 1 ? "🟡" : "⚪", name = st === 2 ? "tamam" : st === 1 ? "çalışılıyor" : "başlanmadı";
+    return '<button class="topic-row s' + st + '" data-action="topic-cycle" data-key="' + esc(t.key) + '" aria-label="' + esc(t.topic) + ": " + name + '"><span class="st" aria-hidden="true">' + ico + "</span><span>" + esc(t.topic) + "</span></button>";
+  }
+
+  function dayLabel(key, idx) {
+    if (idx === 0) return "Bugün";
+    if (idx === 1) return "Yarın";
+    var d = new Date(key + "T00:00:00");
+    return DAY_NAMES[d.getDay()] + " " + d.getDate() + "." + String(d.getMonth() + 1).padStart(2, "0");
+  }
+
+  function renderPlan() {
+    var list = examTopics(), prog = C.syllabusProgress(list, state.topics);
+    var weak = C.weakTopicKeys(state.mistakes, state.defaultExam, 1);
+    var plan = C.buildPlan({ topicList: list, tracker: state.topics, weak: weak, today: today(), examDate: state.examDate, dailyGoal: state.dailyGoal, days: 7 });
+    var note, cls = "";
+    if (!list.length) { note = "Bu sınav için konu listesi yok."; }
+    else if (!plan.remaining) { note = "Tüm konuları tamamladın! Şimdi deneme çöz, yanlışlarını tekrar et. 🏆"; cls = "ok"; }
+    else if (plan.noDate) { note = "Sınav tarihi seçilmediği için 60 günlük varsayılanla planlandı. Ayarlar'dan tarihini seç."; cls = "warn"; }
+    else if (!plan.onTrack) { note = "Bu tempoyla konuların bitmesi " + plan.finishInDays + " gün sürer, sınava " + plan.daysLeft + " gün var. Günlük hedefi artır ya da kritik konulara odaklan."; cls = "warn"; }
+    else { note = "Bu tempoyla (günde " + plan.perDay + " konu) " + plan.finishInDays + " günde biter, sınava " + plan.daysLeft + " gün var. ✅"; cls = "ok"; }
+    $("planHeader").innerHTML = '<div class="plan-head"><div class="row between"><b>' + esc(state.defaultExam) + "</b><span class=\"sub\" style=\"margin:0;\">" + prog.done + "/" + prog.total + " konu · %" + prog.pct + "</span></div>" +
+      '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + prog.pct + '"><i style="width:' + prog.pct + '%"></i></div>' +
+      '<div class="plan-note ' + cls + '">' + esc(note) + "</div></div>";
+
+    $("planDays").innerHTML = plan.days.map(function (d, i) {
+      var items = d.topics.map(function (t) {
+        return '<div class="plan-item">' + topicButton(t).replace('class="topic-row', 'style="flex:1;margin:0;" class="topic-row') + '<span class="mins">' + t.mins + " dk" + (t.weak ? ' <span class="tag">zayıf</span>' : "") + "</span></div>";
+      }).join("");
+      if (!items) items = '<div class="sub" style="margin:0;">Planlanan yeni konu yok.</div>';
+      return '<div class="plan-day"><h4>' + esc(dayLabel(d.date, i)) + "</h4>" + items +
+        '<div class="plan-item">🃏 Kart tekrarı + yanlış defteri<span class="mins">' + d.reviewMins + " dk</span></div>" +
+        (d.mock ? '<div class="plan-item">📊 Deneme sınavı çöz (Sınav → Denemeler)</div>' : "") + "</div>";
+    }).join("");
+
+    var bySubj = {};
+    list.forEach(function (t) { (bySubj[t.subject] = bySubj[t.subject] || []).push(t); });
+    $("syllabusList").innerHTML = Object.keys(bySubj).map(function (sub) {
+      var g = prog.bySubject[sub] || { done: 0, total: 0, pct: 0 };
+      return '<details class="subj" data-subject="' + esc(sub) + '"' + (openSubjects[sub] ? " open" : "") + "><summary>" + esc(sub) +
+        '<span class="sub" style="margin:0;">' + g.done + "/" + g.total + " · %" + g.pct + "</span></summary>" + bySubj[sub].map(topicButton).join("") + "</details>";
+    }).join("");
+    renderHeatmap(); renderBadges();
+  }
+
+  function renderHeatmap() {
+    var cols = C.heatmap(state.history, today(), 12);
+    $("heatmap").innerHTML = cols.map(function (col) {
+      return '<div class="col">' + col.map(function (c) {
+        var lv = C.heatLevel(c.mins, state.dailyGoal);
+        return '<i class="' + (lv < 0 ? "hfuture" : "h" + lv) + '" title="' + esc(c.date) + (c.mins > 0 ? ": " + c.mins + " dk" : "") + '"></i>';
+      }).join("") + "</div>";
+    }).join("");
+  }
+
+  function renderBadges() {
+    var got = Object.keys(state.badges).length;
+    $("badgeSummary").textContent = got + "/" + C.BADGE_IDS.length + " rozet kazandın.";
+    $("badgeGrid").innerHTML = C.BADGE_IDS.map(function (id) {
+      var b = D.BADGES[id], on = !!state.badges[id];
+      return '<div class="badge-item' + (on ? "" : " locked") + '"><div class="b-ico" aria-hidden="true">' + b.icon + "</div><b>" + esc(b.title) + "</b><span>" + esc(b.desc) + "</span></div>";
+    }).join("");
+  }
+
+  function cycleTopic(key) {
+    var cur = state.topics[key] ? state.topics[key].s : 0, next = (cur + 1) % 3;
+    if (next === 0) delete state.topics[key]; else state.topics[key] = { s: next, d: today() };
+    if (next === 2) { activity(); toast("Konu tamamlandı ✅"); N.vibrate("LIGHT"); }
+    persist();
+  }
+
+  /* ---------- Exam: sub tabs, mock exams, mistake notebook ---------- */
+  var examSub = "optic";
+  function renderExamSub() {
+    ["optic", "mock", "mistakes"].forEach(function (id) { $("sub-" + id).classList.toggle("active", id === examSub); });
+    document.querySelectorAll('[data-action="exam-sub"]').forEach(function (b) { b.classList.toggle("active", b.dataset.sub === examSub); });
+    if (examSub === "mock") renderMock();
+    if (examSub === "mistakes") renderMistakes();
+  }
+
+  function mockParts() { return (SY && SY.MOCK_PARTS[state.defaultExam]) || [{ name: "Tüm test", hint: 0 }]; }
+  var mockPartsExam = "";
+
+  function buildMockForm() {
+    if (mockPartsExam === state.defaultExam) return;
+    mockPartsExam = state.defaultExam;
+    $("mockParts").innerHTML = '<div class="mock-part"><span></span><small style="text-align:center;">Doğru</small><small style="text-align:center;">Yanlış</small></div>' +
+      mockParts().map(function (p, i) {
+        return '<div class="mock-part"><span>' + esc(p.name) + (p.hint ? " <small>(" + p.hint + ")</small>" : "") + '</span><input type="number" inputmode="numeric" min="0" max="999" id="mockD' + i + '" aria-label="' + esc(p.name) + ' doğru" /><input type="number" inputmode="numeric" min="0" max="999" id="mockY' + i + '" aria-label="' + esc(p.name) + ' yanlış" /></div>';
+      }).join("");
+    if (!$("mockDate").value) $("mockDate").value = today();
+  }
+
+  function readMockParts() {
+    return mockParts().map(function (p, i) {
+      return { name: p.name, d: Math.max(0, Math.round(Number($("mockD" + i).value) || 0)), y: Math.max(0, Math.round(Number($("mockY" + i).value) || 0)) };
+    }).filter(function (p) { return p.d + p.y > 0; });
+  }
+
+  function updateMockPreview() {
+    var parts = readMockParts(), pen = Number($("mockPenalty").value);
+    $("mockNetPreview").textContent = parts.length ? "Toplam net: " + C.mockNet(parts, pen) : "Doğru ve yanlış sayılarını gir; net otomatik hesaplanır.";
+  }
+
+  function fmtNet(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+
+  function renderMock() {
+    buildMockForm(); updateMockPreview();
+    var sm = C.mockSummary(state.mocks, 10);
+    $("mockSummary").innerHTML = '<div class="stat"><b>' + sm.count + "</b><span>Deneme</span></div>" +
+      '<div class="stat"><b>' + (sm.count ? fmtNet(sm.last) : "–") + "</b><span>Son net" + (sm.count > 1 ? " (" + (sm.delta >= 0 ? "+" : "") + fmtNet(sm.delta) + ")" : "") + "</span></div>" +
+      '<div class="stat"><b>' + (sm.count ? fmtNet(sm.best) : "–") + "</b><span>En iyi</span></div>";
+    var chart = "";
+    if (sm.nets.length >= 2) {
+      var w = 300, h = 100, pad = 10, mx = Math.max.apply(null, sm.nets), mn = Math.min.apply(null, sm.nets), span = Math.max(1, mx - mn);
+      var pts = sm.nets.map(function (v, i) { return [pad + (i * (w - 2 * pad)) / (sm.nets.length - 1), h - pad - ((v - mn) / span) * (h - 2 * pad)]; });
+      chart = '<svg viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Net gelişimi"><polyline fill="none" stroke="#10b981" stroke-width="3" stroke-linejoin="round" points="' +
+        pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + '"/>' +
+        pts.map(function (p) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="#5b6cff"/>'; }).join("") + "</svg>";
+    } else chart = '<p class="sub" style="margin-top:8px;">Grafik için en az 2 deneme kaydet.</p>';
+    $("mockChart").innerHTML = chart;
+    var rows = state.mocks.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).map(function (m) {
+      return '<div class="list-row"><div><b>' + esc(m.name) + '</b><div class="meta">' + esc(m.date) + " · " + m.parts.map(function (p) { return esc(p.name) + " " + p.d + "/" + p.y; }).join(" · ") +
+        '</div></div><div class="acts"><b>' + fmtNet(m.net) + '</b><button class="secondary" data-action="mock-del" data-id="' + esc(m.id) + '" aria-label="Denemeyi sil">🗑️</button></div></div>';
+    }).join("");
+    $("mockList").innerHTML = rows || '<p class="sub">Henüz deneme kaydetmedin.</p>';
+  }
+
+  function saveMock() {
+    var parts = readMockParts();
+    if (!parts.length) { toast("En az bir bölüme doğru/yanlış sayısı gir."); return; }
+    var pen = Number($("mockPenalty").value), date = $("mockDate").value || today();
+    var name = $("mockName").value.trim() || state.defaultExam + " Deneme " + (state.mocks.length + 1);
+    state.mocks.push({ id: "m" + Date.now().toString(36), name: name, date: date, exam: state.defaultExam, penalty: pen, parts: parts, net: C.mockNet(parts, pen) });
+    activity();
+    var xpGiven = state.daily.mockXp || 0;
+    if (xpGiven < 2) { addXP(20); bumpDaily("mockXp"); }
+    $("mockName").value = "";
+    mockParts().forEach(function (p, i) { $("mockD" + i).value = ""; $("mockY" + i).value = ""; });
+    persist(); renderMock();
+    toast("Deneme kaydedildi. Net: " + fmtNet(state.mocks[state.mocks.length - 1].net) + (xpGiven < 2 ? " +20 XP" : ""));
+  }
+
+  var examTimer = { running: false, endAt: 0, handle: null };
+  function examRemaining() { return examTimer.running ? Math.max(0, Math.ceil((examTimer.endAt - Date.now()) / 1000)) : Number($("examMinutes").value) * 60; }
+  function renderExamTimer() {
+    $("examTimerDisplay").textContent = fmtClock(examRemaining());
+    $("examTimerBtn").textContent = examTimer.running ? "Durdur" : "Başlat";
+  }
+  function examTimerTick() {
+    if (!examTimer.running) return;
+    if (examRemaining() <= 0) {
+      examTimer.running = false; clearInterval(examTimer.handle); examTimer.handle = null;
+      N.vibrate("HEAVY"); toast("Deneme süresi bitti! Kalemi bırak. ⏰");
+      if (!N.isNative()) N.notify("Sarmalix", "Deneme süresi bitti.");
+    }
+    renderExamTimer();
+  }
+  function toggleExamTimer() {
+    if (examTimer.running) { examTimer.running = false; clearInterval(examTimer.handle); examTimer.handle = null; }
+    else {
+      examTimer.running = true; examTimer.endAt = Date.now() + Number($("examMinutes").value) * 60 * 1000;
+      examTimer.handle = setInterval(examTimerTick, 500);
+    }
+    renderExamTimer();
+  }
+
+  function fillMistakeSelects() {
+    var subs = SY ? SY.subjectsOf(state.defaultExam) : [], keep = $("mSubject").value;
+    $("mSubject").innerHTML = subs.concat(["Diğer"]).map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + "</option>"; }).join("");
+    if (keep && subs.concat(["Diğer"]).indexOf(keep) >= 0) $("mSubject").value = keep;
+    fillTopicSelect();
+    var used = C.mistakeStats(state.mistakes).map(function (x) { return x.subject; }), kf = $("mFilter").value;
+    $("mFilter").innerHTML = '<option value="">Tüm dersler</option>' + used.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + "</option>"; }).join("");
+    if (kf && used.indexOf(kf) >= 0) $("mFilter").value = kf;
+  }
+  function fillTopicSelect() {
+    var topics = SY ? SY.topicsOf(state.defaultExam, $("mSubject").value) : [];
+    $("mTopic").innerHTML = '<option value="">(Konu seçme)</option>' + topics.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + "</option>"; }).join("");
+  }
+
+  function renderMistakes() {
+    fillMistakeSelects();
+    var stats = C.mistakeStats(state.mistakes), top = stats.length ? stats[0].n : 1;
+    var html = stats.map(function (s) {
+      return '<div class="hbar"><span>' + esc(s.subject) + '</span><div class="bar"><i style="width:' + Math.round((s.n / top) * 100) + '%"></i></div><b>' + s.n + "</b></div>";
+    }).join("");
+    var weakList = [];
+    stats.forEach(function (s) { Object.keys(s.topics).forEach(function (t) { weakList.push({ t: t, subject: s.subject, n: s.topics[t] }); }); });
+    weakList.sort(function (a, b) { return b.n - a.n; });
+    if (weakList.length) html += '<h3>En çok yanlış yaptığın konular</h3><div class="sub">' + weakList.slice(0, 3).map(function (w) { return esc(w.subject + " · " + w.t) + " (" + w.n + ")"; }).join("<br>") + "</div>";
+    $("mistakeStats").innerHTML = html || '<p class="sub">Henüz yanlış kaydetmedin. Yanlışlar, nerede kaybettiğini gösterir.</p>';
+    var f = $("mFilter").value;
+    var rows = state.mistakes.slice().reverse().filter(function (m) { return !f || (m.subject || "Diğer") === f; }).map(function (m) {
+      return '<div class="list-row"><div><div>' + esc(m.text.length > 140 ? m.text.slice(0, 140) + "…" : m.text) + '</div><div class="meta">' + esc((m.subject || "Diğer") + (m.topic ? " · " + m.topic : "") + " · " + m.created) + "</div>" +
+        (m.answer ? '<div class="meta">✔ ' + esc(m.answer) + "</div>" : "") + '</div><div class="acts">' +
+        (m.carded ? '<span class="meta">Kartta ✓</span>' : '<button class="secondary" data-action="mistake-card" data-id="' + esc(m.id) + '">🃏</button>') +
+        '<button class="secondary" data-action="mistake-del" data-id="' + esc(m.id) + '" aria-label="Sil">🗑️</button></div></div>';
+    }).join("");
+    $("mistakeList").innerHTML = rows || '<p class="sub">Kayıt yok.</p>';
+  }
+
+  function addMistake(text, answer) {
+    var t = today();
+    state.mistakes.push({ id: "x" + Date.now().toString(36) + Math.floor(Math.random() * 1000), exam: state.defaultExam, subject: $("mSubject").value || "Diğer",
+      topic: $("mTopic").value, text: text, answer: answer || "", note: "", created: t, carded: false });
+    if (state.mistakes.length > 500) state.mistakes.shift();
+  }
+
+  function addMistakeFromForm() {
+    var text = $("mText").value.trim();
+    if (!text) { toast("Önce soruyu veya yanlışını yaz."); return; }
+    var todayCount = state.mistakes.filter(function (m) { return m.created === today(); }).length;
+    addMistake(text, $("mAnswer").value.trim());
+    activity();
+    if (todayCount < 5) addXP(5);
+    $("mText").value = ""; $("mAnswer").value = "";
+    persist(); renderMistakes(); toast("Deftere eklendi" + (todayCount < 5 ? " +5 XP" : "") + ".");
+  }
+
+  function addMistakesFromOptic() {
+    var n = opticCount(), hasKey = Object.keys(state.opticKey).length > 0;
+    if (!hasKey) { toast("Önce Optik sekmesinde cevap anahtarını gir."); return; }
+    var added = 0;
+    for (var q = 1; q <= n; q++) {
+      var mine = state.optic[q], key = state.opticKey[q];
+      if (!mine || !key || mine === key) continue;
+      var text = "Optik form · " + q + ". soru (senin cevabın " + mine + ")";
+      var dup = state.mistakes.some(function (m) { return m.text === text && m.created === today() && m.subject === ($("mSubject").value || "Diğer"); });
+      if (dup) continue;
+      addMistake(text, "Doğru cevap: " + key); added++;
+    }
+    if (added) { activity(); persist(); renderMistakes(); }
+    toast(added ? added + " yanlış deftere eklendi (ders/konu: yukarıdaki seçim)." : "Eklenecek yeni yanlış yok.");
+  }
+
+  function mistakeToCard(id) {
+    var m = state.mistakes.filter(function (x) { return x.id === id; })[0];
+    if (!m || m.carded) return;
+    var back = (m.answer || "Çözümü deftere yaz") + (m.topic ? "\n(" + m.topic + ")" : "");
+    if (hasCard(m.text)) { m.carded = true; persist(); renderMistakes(); toast("Bu kart destede zaten var."); return; }
+    state.cards.unshift(C.newCard(m.text, back, today(), "yanlış"));
+    m.carded = true; activity(); persist(); renderMistakes(); renderCards();
+    toast("Karta çevrildi, tekrar listene girdi.");
+  }
+
   /* ---------- Sharing and review ---------- */
   var STORE_URL = "https://play.google.com/store/apps/details?id=com.ercument.sarmalix";
 
@@ -752,6 +1052,21 @@
       if (n) { activity(); addXP(n * 3); persist(); }
       renderReading(); toast(n ? n + " kelime eklendi." : "Hepsi zaten destede.");
     },
+    "exam-sub": function (el) { examSub = el.dataset.sub; renderExamSub(); },
+    "topic-cycle": function (el) { cycleTopic(el.dataset.key); },
+    "mock-save": saveMock,
+    "mock-del": function (el) {
+      var m = state.mocks.filter(function (x) { return x.id === el.dataset.id; })[0];
+      if (!m || !window.confirm("“" + m.name + "” silinsin mi?")) return;
+      state.mocks = state.mocks.filter(function (x) { return x.id !== m.id; }); persist(); renderMock();
+    },
+    "exam-timer": toggleExamTimer,
+    "mistake-add": addMistakeFromForm,
+    "mistake-from-optic": addMistakesFromOptic,
+    "mistake-card": function (el) { mistakeToCard(el.dataset.id); },
+    "mistake-del": function (el) {
+      state.mistakes = state.mistakes.filter(function (x) { return x.id !== el.dataset.id; }); persist(); renderMistakes();
+    },
     "optic-mode": function (el) { opticMode = el.dataset.mode; renderOptic(); },
     "optic-pick": function (el) {
       var store = opticMode === "key" ? state.opticKey : state.optic, q = el.dataset.q, o = el.dataset.o;
@@ -822,6 +1137,15 @@
   });
 
   $("deckSearch").addEventListener("input", renderDeck);
+  $("mockParts").addEventListener("input", updateMockPreview);
+  $("mockPenalty").addEventListener("change", updateMockPreview);
+  $("examMinutes").addEventListener("change", renderExamTimer);
+  $("mSubject").addEventListener("change", fillTopicSelect);
+  $("mFilter").addEventListener("change", renderMistakes);
+  document.addEventListener("toggle", function (e) {
+    var d = e.target;
+    if (d && d.tagName === "DETAILS" && d.classList.contains("subj")) openSubjects[d.dataset.subject] = d.open;
+  }, true);
   $("opticCount").addEventListener("change", function () { state.opticCount = Number($("opticCount").value); persist(); renderOptic(); });
   $("aiMode").addEventListener("change", function () { $("aiPrompt").placeholder = PLACEHOLDERS[$("aiMode").value] || ""; });
   $("imgInput").addEventListener("change", function (e) { handleImage(e.target.files[0]); e.target.value = ""; });
@@ -832,12 +1156,13 @@
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState !== "visible") return;
     C.rolloverDay(state, today());
-    timerTick(); renderAll();
+    timerTick(); examTimerTick(); renderAll();
   });
 
   function renderAll() {
     renderHeader(); renderFocusStats(); renderDueBadge(); buildSubjects(); updateTimerUI();
     renderShadow(); renderMatch(); renderReading(); renderOptic(); renderCards(); renderLog(); renderQuota();
+    renderQuests(); if (activeTab === "plan") renderPlan(); if (activeTab === "optic") renderExamSub();
   }
 
   /* ---------- Unexpected errors ---------- */

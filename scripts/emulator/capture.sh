@@ -90,8 +90,9 @@ check_tab() { # <button> <file> <expected text>
   else fail "'$1' not found in the bottom nav"; fi
   sleep 1; shot "$2"
 }
+check_tab "Plan"     02b-plan    "Konu Takibi"
 check_tab "Dil"      03-dil      "Dil Öğrenme Stüdyosu"
-check_tab "Optik"    04-optik    "Dijital Optik Form"
+check_tab "Sınav"    04-sinav    "Dijital Optik Form"
 check_tab "Kartlar"  05-kartlar  "SM-2 Kartlar"
 
 if tap_text "Cevabı görmek"; then

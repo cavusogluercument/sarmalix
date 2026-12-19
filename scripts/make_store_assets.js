@@ -39,31 +39,42 @@ const AI_REPLY = "**Türev**, bir fonksiyonun bir noktadaki **anlık değişim h
       s.cards.push(c);
     }));
     s.cards.sort((a, b) => (a.due < b.due ? -1 : 1));
+    const SY = window.SarmalixSyllabus;
+    SY.allTopics("YKS").slice(0, 22).forEach((x, i) => { s.topics[x.key] = { s: i < 14 ? 2 : 1, d: C.addDays(t, -(i % 6)) }; });
+    for (let i = 7; i < 84; i++) if (i % 3 !== 0) s.history[C.addDays(t, -i)] = 20 + ((i * 37) % 80);
+    [["TYT Deneme 1", 21, 22.5], ["TYT Deneme 2", 14, 26], ["TYT Deneme 3", 7, 24.75], ["TYT Deneme 4", 1, 31.75]].forEach(([name, ago, net], i) => {
+      s.mocks.push({ id: "m" + i, name, date: C.addDays(t, -ago), exam: "YKS", penalty: 4, parts: [{ name: "TYT Türkçe", d: Math.round(net + 8), y: 4 }], net });
+    });
+    s.totals = { mins: 880, reviews: 340 };
+    s.badges = { first_focus: t, streak_3: t, streak_7: t, mock_1: t, cards_100: t };
     localStorage.setItem("sarmalix_state_v2", JSON.stringify(s));
   });
   await page.reload();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(3600); // let the one-off quest/badge toasts disappear
 
   const shot = async (name) => { await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(450); await page.screenshot({ path: path.join(OUT, "screenshots", name) }); };
 
   await shot("phone-1-odak.png");
 
+  await page.click("#nav-plan"); await shot("phone-2-plan.png");
+
   await page.click("#nav-cards");
-  await page.click("#cardBox"); await shot("phone-2-kartlar.png");
+  await page.click("#cardBox"); await shot("phone-3-kartlar.png");
 
   await page.click("#nav-ai");
   await page.fill("#aiPrompt", "Türev nedir? Kısaca anlat.");
   await page.click("#aiRunBtn");
   await page.waitForSelector(".bubble.ai:not(:has-text('Düşünüyor'))");
-  await shot("phone-3-ai-kocu.png");
+  await shot("phone-4-ai-kocu.png");
 
-  await page.click("#nav-lang"); await shot("phone-4-dil.png");
+  await page.click("#nav-lang"); await shot("phone-5-dil.png");
 
-  await page.click("#nav-optic");
+  await page.click("#nav-optic"); await page.click("[data-action=exam-sub][data-sub=mock]"); await shot("phone-6-deneme.png");
+  await page.click("[data-action=exam-sub][data-sub=optic]");
   for (let q = 1; q <= 12; q++) await page.click(`[data-action=optic-pick][data-q="${q}"][data-o="${"ABCDE"[(q * 7) % 5]}"]`);
-  await shot("phone-5-optik.png");
+  await shot("phone-7-optik.png");
 
-  await page.click("#nav-settings"); await page.click("#tc-sepia"); await shot("phone-6-temalar.png");
+  await page.click("#nav-settings"); await page.click("#tc-sepia"); await shot("phone-8-temalar.png");
 
   // Feature graphic 1024x500
   const icon = fs.readFileSync(path.join(WEB, "icon-512.png")).toString("base64");
@@ -79,7 +90,7 @@ const AI_REPLY = "**Türev**, bir fonksiyonun bir noktadaki **anlık değişim h
     .a{right:236px;top:58px;transform:rotate(-4deg)}.b{right:46px;top:104px;transform:rotate(3deg)}
   </style><div class="t"><div class="logo"><img src="data:image/png;base64,${icon}"><b>Sarmalix</b></div>
   <h1>Sınav ve dil çalışmanı tek yerde topla</h1><p>Odak sayacı · SM-2 kartlar · AI koç</p></div>
-  <img class="ph a" src="${shotImg("phone-1-odak.png")}"><img class="ph b" src="${shotImg("phone-3-ai-kocu.png")}">`);
+  <img class="ph a" src="${shotImg("phone-1-odak.png")}"><img class="ph b" src="${shotImg("phone-4-ai-kocu.png")}">`);
   await fg.waitForTimeout(300);
   await fg.screenshot({ path: path.join(OUT, "feature-graphic.png") });
 

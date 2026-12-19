@@ -1,5 +1,28 @@
 /* Sarmalix built-in content: shadowing sentences, vocabulary pool, reading passages, subjects. */
 window.SarmalixContent = {
+  QUEST_LABELS: {
+    mins: "25 dakika odaklan", cards: "10 kart tekrar et", shadow: "1 gölgeleme cümlesi söyle", match: "1 kelime eşleştirme turu bitir",
+    topic: "1 konuyu tamamla", optic: "1 optik formu hesapla", mistake: "Yanlış defterine 1 soru ekle"
+  },
+  BADGES: {
+    first_focus: { icon: "⏱️", title: "İlk Adım", desc: "İlk odak dakikası" },
+    focus_10h: { icon: "🔥", title: "10 Saat", desc: "Toplam 10 saat odak" },
+    focus_50h: { icon: "🏔️", title: "50 Saat", desc: "Toplam 50 saat odak" },
+    streak_3: { icon: "📅", title: "3 Gün Seri", desc: "3 gün üst üste" },
+    streak_7: { icon: "🗓️", title: "Haftalık Seri", desc: "7 gün üst üste" },
+    streak_30: { icon: "👑", title: "Aylık Seri", desc: "30 gün üst üste" },
+    cards_100: { icon: "🃏", title: "100 Tekrar", desc: "100 kart tekrarı" },
+    cards_1000: { icon: "🧠", title: "1000 Tekrar", desc: "1000 kart tekrarı" },
+    deck_50: { icon: "📚", title: "Büyük Deste", desc: "Destede 50 kart" },
+    topics_10: { icon: "✅", title: "10 Konu", desc: "10 konu tamamla" },
+    topics_50: { icon: "🎓", title: "50 Konu", desc: "50 konu tamamla" },
+    mock_1: { icon: "📊", title: "İlk Deneme", desc: "İlk denemeni kaydet" },
+    mock_5: { icon: "🏁", title: "Deneme Ustası", desc: "5 deneme kaydet" },
+    mistakes_10: { icon: "📒", title: "Hatalardan Öğren", desc: "Deftere 10 yanlış ekle" },
+    level_5: { icon: "⭐", title: "Seviye 5", desc: "5. seviyeye ulaş" },
+    level_10: { icon: "🌟", title: "Seviye 10", desc: "10. seviyeye ulaş" },
+    perfect_day: { icon: "💯", title: "Kusursuz Gün", desc: "Günün tüm görevleri" }
+  },
   SUBJECTS: ["TYT", "AYT Mat-Fizik", "AYT Kimya", "AYT Biyoloji", "KPSS", "YDS / ALES", "Dil", "Diğer"],
 
   SHADOW: [
