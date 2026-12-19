@@ -2,7 +2,7 @@
 //
 // Contract (app <-> worker):
 //   Request  (POST, JSON): { mode, prompt, exam?, imageBase64?, imageMime?, history? }
-//   Response (JSON):      { reply: string, cards?: [{front, back}] }
+//   Response (JSON):      { reply: string, cards?: [{front, back}], questions?: [{q, options[5], answer(0-4), explain}] }
 //   Hata   (JSON):       { error: string }
 //
 // Kurulum:
@@ -28,6 +28,10 @@ export const MODES = {
     "Verilen metinden aralıklı tekrar için en fazla 8 adet soru-cevap kartı üret. Kartlar kısa ve tek bilgi içermeli.",
   viva:
     "Öğrenci sesli sözlüde bir cevap verdi. **Doğruluk**, **Eksikler** ve **Geliştirme Önerisi** başlıklarıyla kısa, yapıcı Türkçe değerlendirme yap.",
+  lesson:
+    "Sen deneyimli bir sınav hazırlık öğretmenisin. Verilen sınavın, dersin ve konunun kısa, sınav odaklı bir konu anlatımını Türkçe yaz (YDS/YÖKDİL ise örnekler ve terimler İngilizce olabilir). Şu başlıkları kullan: **Kısa Tanım**, **Bilmen Gerekenler** (madde madde kurallar, formüller veya kilit bilgiler), **Sık Yapılan Hatalar**, **Çözümlü Örnek** (1-2 örnek, adım adım), **Hızlı Tekrar** (5 madde). En fazla yaklaşık 450 kelime. Emin olmadığın bilgiyi veya yıl, tarih, sayı gibi ayrıntıyı uydurma; kesin olmayan yeri belirt.",
+  drill:
+    "Sen ÖSYM tarzı soru yazan deneyimli bir sınav hazırlık öğretmenisin. Verilen sınav, ders ve konudan istenen sayıda çoktan seçmeli soru üret. Her sorunun tam 5 şıkkı (A-E) ve kesin olarak tek doğru cevabı olmalı; doğru şık harflerini soru boyunca dengeli dağıt. Kolaydan zora doğru sırala. Matematik ve sayısal sorularda cevabı mutlaka adım adım kendin doğrula. 'explain' alanına doğru cevabın kısa ve net gerekçesini (en fazla 2-3 cümle) yaz. Konu YDS/İngilizce ise sorular ve şıklar İngilizce, açıklama Türkçe olsun; diğer durumlarda Türkçe yaz. Emin olmadığın bilgiyi içeren soru yazma.",
   planner:
     "Öğrencinin hedef sınavına ve anlattığı duruma göre 7 günlük gerçekçi bir çalışma programı hazırla. Her gün için saat aralığı, konu ve kısa tekrar bloğu ver. Türkçe ve tablo benzeri madde listesi kullan.",
 };
@@ -156,7 +160,7 @@ export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, histo
     generationConfig: { maxOutputTokens: 8192 },
   };
   // temperature/top_p/top_k are deprecated on Gemini 3.x; sent only to 2.x models.
-  if (/^gemini-2/i.test(model || "")) payload.generationConfig.temperature = mode === "quiz" || mode === "flashcards" ? 0.6 : 0.8;
+  if (/^gemini-2/i.test(model || "")) payload.generationConfig.temperature = mode === "quiz" || mode === "flashcards" || mode === "drill" ? 0.6 : 0.8;
   // On 2.5 Flash, "thinking" tokens eat into the output limit; turn them off for short coaching replies.
   if (/^gemini-2\.5-flash/i.test(model || "")) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
@@ -171,7 +175,40 @@ export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, histo
       },
     };
   }
+  if (mode === "drill") {
+    payload.generationConfig.responseMimeType = "application/json";
+    payload.generationConfig.responseSchema = {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          q: { type: "STRING" },
+          options: { type: "ARRAY", items: { type: "STRING" } },
+          answer: { type: "STRING" },
+          explain: { type: "STRING" },
+        },
+        required: ["q", "options", "answer", "explain"],
+      },
+    };
+  }
   return payload;
+}
+
+/** Validates model output for the drill mode: 5 options, one answer letter A-E. Invalid items are dropped. */
+export function normalizeQuestions(list) {
+  if (!Array.isArray(list)) return [];
+  const strip = (t) => String(t).replace(/^\s*\(?[A-Ea-e][).:]\s+/, "").trim();
+  const out = [];
+  for (const it of list) {
+    if (!it || typeof it.q !== "string" || !it.q.trim() || !Array.isArray(it.options) || it.options.length !== 5) continue;
+    const options = it.options.map((o) => strip(o).slice(0, 300));
+    if (options.some((o) => !o) || new Set(options).size !== 5) continue;
+    const letter = String(it.answer || "").trim().toUpperCase().charAt(0);
+    const answer = "ABCDE".indexOf(letter);
+    if (answer < 0) continue;
+    out.push({ q: it.q.trim().slice(0, 1200), options, answer, explain: String(it.explain || "").trim().slice(0, 600) });
+  }
+  return out.slice(0, 10);
 }
 
 export function validate(body) {
@@ -334,6 +371,16 @@ export default {
         } catch {
           /* the client does fallback parsing */
         }
+      }
+      if (body.mode === "drill") {
+        let parsed = [];
+        try {
+          parsed = normalizeQuestions(JSON.parse(reply));
+        } catch {
+          /* handled below */
+        }
+        if (!parsed.length) return json({ error: "Sorular üretilemedi, tekrar dene." }, 502, request, env);
+        out.questions = parsed;
       }
       return json(out, 200, request, env);
     } catch (err) {

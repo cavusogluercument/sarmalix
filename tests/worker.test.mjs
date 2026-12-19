@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { validate, buildPayload, MODES } from "../worker/index.js";
+import worker, { validate, buildPayload, MODES, normalizeQuestions } from "../worker/index.js";
 
 const env = { GEMINI_API_KEY: "test-key" };
 const post = (body, headers = {}) =>
@@ -239,5 +239,45 @@ test("invalid own key (401/403) gives a descriptive error; server key unaffected
     assert.match((await r.json()).error, /anahtar/);
     const bad = await worker.fetch(post({ mode: "qa", prompt: "x" }, { "X-Sarmalix-Gemini-Key": "short", "CF-Connecting-IP": "13.0.0.3" }), {});
     assert.equal(bad.status, 500); // invalid format ignored, no server key either
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("lesson and drill modes exist; drill requests a JSON schema", () => {
+  assert.ok(MODES.lesson && MODES.drill);
+  assert.equal(validate({ mode: "drill", prompt: "Konu: Problemler" }), null);
+  const p = buildPayload({ mode: "drill", prompt: "x" });
+  assert.equal(p.generationConfig.responseMimeType, "application/json");
+  assert.equal(p.generationConfig.responseSchema.items.required.includes("options"), true);
+  assert.equal(buildPayload({ mode: "lesson", prompt: "x" }).generationConfig.responseMimeType, undefined);
+});
+
+test("normalizeQuestions keeps valid questions and drops broken ones", () => {
+  const good = { q: "2+2?", options: ["A) 3", "B) 4", "C) 5", "D) 6", "E) 7"], answer: "b", explain: "Toplama." };
+  const out = normalizeQuestions([
+    good,
+    { q: "kısa", options: ["1", "2"], answer: "A" },
+    { q: "aynı şıklar", options: ["1", "1", "2", "3", "4"], answer: "A" },
+    { q: "geçersiz harf", options: ["1", "2", "3", "4", "5"], answer: "Z" },
+    null,
+  ]);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0].options, ["3", "4", "5", "6", "7"]);
+  assert.equal(out[0].answer, 1);
+  assert.deepEqual(normalizeQuestions("x"), []);
+});
+
+test("drill mode returns validated questions, or 502 when none are usable", async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    const qs = [{ q: "Soru?", options: ["a", "b", "c", "d", "e"], answer: "C", explain: "Çünkü." }];
+    globalThis.fetch = async () => new Response(okBody(JSON.stringify(qs)), { status: 200 });
+    let res = await worker.fetch(post({ mode: "drill", prompt: "Konu: X" }, { "CF-Connecting-IP": "7.7.7.1", "X-Sarmalix-Device": "dev-drill-0001" }), { GEMINI_API_KEY: "k" });
+    let j = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(j.questions.length, 1);
+    assert.equal(j.questions[0].answer, 2);
+    globalThis.fetch = async () => new Response(okBody("not json"), { status: 200 });
+    res = await worker.fetch(post({ mode: "drill", prompt: "Konu: X" }, { "CF-Connecting-IP": "7.7.7.2", "X-Sarmalix-Device": "dev-drill-0002" }), { GEMINI_API_KEY: "k" });
+    assert.equal(res.status, 502);
   } finally { globalThis.fetch = realFetch; }
 });
