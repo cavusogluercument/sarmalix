@@ -1,4 +1,4 @@
-// Küçük statik sunucu: web/ klasörünü rastgele bir portta sunar.
+// Small static server: serves the web/ folder on a random port.
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..", "web");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png" };

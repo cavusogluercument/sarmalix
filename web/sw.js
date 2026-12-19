@@ -1,4 +1,4 @@
-/* Sarmalix service worker: uygulama kabuğunu çevrimdışı sunar. AI istekleri asla önbelleğe alınmaz. */
+/* Sarmalix service worker: serves the app shell offline. AI requests are never cached. */
 const CACHE = "sarmalix-v2.1.0";
 const SHELL = [
   "./", "index.html", "styles.css", "core.js", "config.js", "native-bridge.js", "content.js", "app.js",

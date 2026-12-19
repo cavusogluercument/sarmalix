@@ -1,4 +1,4 @@
-/* Sarmalix yerleşik içerik: gölgeleme cümleleri, kelime havuzu, okuma parçaları, dersler. */
+/* Sarmalix built-in content: shadowing sentences, vocabulary pool, reading passages, subjects. */
 window.SarmalixContent = {
   SUBJECTS: ["TYT", "AYT Mat-Fizik", "AYT Kimya", "AYT Biyoloji", "KPSS", "YDS / ALES", "Dil", "Diğer"],
 
@@ -42,7 +42,7 @@ window.SarmalixContent = {
     { en: "feasible", tr: "uygulanabilir, mümkün" }
   ],
 
-  /* [[kelime|anlam]] biçimi vurgulanır; dokununca desteye eklenir. */
+  /* The [[word|meaning]] format is highlighted; tapping it adds the word to the deck. */
   READINGS: [
     "Modern science increasingly looks for ways to [[mitigate|hafifletmek, azaltmak]] climate risks. Researchers argue that [[ubiquitous|her yerde bulunan]] sensors help cities [[corroborate|doğrulamak, desteklemek]] environmental data in real time.",
     "Many students are [[reluctant|isteksiz]] to review old notes, yet a [[comprehensive|kapsamlı]] revision plan makes the exam far more [[feasible|uygulanabilir, mümkün]]. Without it, even strong knowledge may [[deteriorate|kötüleşmek]] quickly.",

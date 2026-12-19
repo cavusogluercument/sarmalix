@@ -1,4 +1,4 @@
-/* Sarmalix v2 uygulama mantığı. Olaylar data-action ile yönetilir (CSP uyumlu, satır içi işleyici yok). */
+/* Sarmalix v2 app logic. Events are handled via data-action (CSP-compatible, no inline handlers). */
 (function () {
   "use strict";
 
@@ -20,7 +20,7 @@
   }
   function today() { return C.todayKey(); }
 
-  /* ---------- Durum ---------- */
+  /* ---------- State ---------- */
   function newDeviceId() {
     var a = new Uint8Array(16);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
@@ -39,7 +39,7 @@
     var s = C.migrateState(raw);
     if (!s.deviceId) s.deviceId = newDeviceId();
     if (legacy) s.onboarded = true;
-    if (s.workerUrl === LEGACY_GUESS_URL) s.workerUrl = ""; // eski sürümdeki tahmini adres
+    if (s.workerUrl === LEGACY_GUESS_URL) s.workerUrl = ""; // guessed address from an older version
     if (legacy && !s.examDate) s.examDate = "";
     return C.rolloverDay(s, today());
   }
@@ -70,7 +70,7 @@
     if (after > before) { toast("Seviye " + after + " 🎉"); N.vibrate("MEDIUM"); }
   }
 
-  /* ---------- Yardımcı arayüz ---------- */
+  /* ---------- UI helpers ---------- */
   function toast(msg) {
     var t = document.createElement("div");
     t.className = "toast"; t.textContent = msg;
@@ -89,7 +89,7 @@
     return h.replace(/\n/g, "<br>");
   }
 
-  /* ---------- Sekmeler ---------- */
+  /* ---------- Tabs ---------- */
   var TABS = ["focus", "lang", "optic", "cards", "ai", "settings"];
   var activeTab = "focus";
 
@@ -110,7 +110,7 @@
     window.scrollTo(0, 0);
   }
 
-  /* ---------- Başlık ---------- */
+  /* ---------- Header ---------- */
   function renderHeader() {
     var lv = C.levelInfo(state.xp);
     $("levelPill").textContent = "Sv " + lv.level + " · " + lv.into + "/" + lv.need;
@@ -126,7 +126,7 @@
     b.textContent = n > 99 ? "99+" : String(n);
   }
 
-  /* ---------- Odak ---------- */
+  /* ---------- Focus ---------- */
   var subject = D.SUBJECTS.indexOf(state.subject) >= 0 ? state.subject : D.SUBJECTS[0];
   var timer = { total: 25 * 60, remaining: 25 * 60, endAt: 0, running: false, credited: 0, handle: null };
 
@@ -234,9 +234,9 @@
     $("subjectTotals").textContent = list.length ? list.map(function (e) { return e[0] + " " + e[1] + " dk"; }).join(" • ") : "Henüz kayıt yok. Bir odak oturumu başlat!";
   }
 
-  /* ---------- Ortam sesi ---------- */
+  /* ---------- Ambient sound ---------- */
   var audioCtx = null, noiseNode = null;
-  function stopSound() { if (noiseNode) { try { noiseNode.stop(); } catch (e) { /* zaten durmuş */ } noiseNode = null; } }
+  function stopSound() { if (noiseNode) { try { noiseNode.stop(); } catch (e) { /* already stopped */ } noiseNode = null; } }
   function playSound(type) {
     stopSound();
     if (type === "off") return;
@@ -258,7 +258,7 @@
     noiseNode.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); noiseNode.start(0);
   }
 
-  /* ---------- Dil: gölgeleme ---------- */
+  /* ---------- Language: shadowing ---------- */
   var shadowIdx = Math.floor(Math.random() * D.SHADOW.length), shadowBusy = false;
   function curShadow() { return D.SHADOW[shadowIdx % D.SHADOW.length]; }
   function renderShadow() {
@@ -285,7 +285,7 @@
     }, function (msg) { toast(msg); }, function () { shadowBusy = false; btn.textContent = "🎤 Tekrar Et"; });
   }
 
-  /* ---------- Dil: eşleştirme ---------- */
+  /* ---------- Language: matching ---------- */
   var match = null;
   function newMatch() {
     var idx = [], seenTr = {};
@@ -319,7 +319,7 @@
     renderMatch();
   }
 
-  /* ---------- Dil: okuma ---------- */
+  /* ---------- Language: reading ---------- */
   var readingIdx = 0;
   function hasCard(front) {
     var f = String(front).trim().toLowerCase();
@@ -343,7 +343,7 @@
     return true;
   }
 
-  /* ---------- Optik ---------- */
+  /* ---------- Optical sheet ---------- */
   var opticMode = "answer";
   function opticCount() { var n = Number(state.opticCount) || 20; return [10, 20, 40].indexOf(n) >= 0 ? n : 20; }
   function renderOptic() {
@@ -373,7 +373,7 @@
     el.innerHTML = renderMarkdown(lines + "\n" + (awarded ? "+" + xp + " XP" : "Aynı form için XP zaten verildi."));
   }
 
-  /* ---------- Kartlar ---------- */
+  /* ---------- Cards ---------- */
   var cs = { currentId: null, flipped: false, skipId: null };
 
   function currentCard() {
@@ -602,7 +602,7 @@
     toast(n ? n + " kart eklendi." : "Bu kartlar zaten destede.");
   }
 
-  /* ---------- Paylaşım ve değerlendirme ---------- */
+  /* ---------- Sharing and review ---------- */
   var STORE_URL = "https://play.google.com/store/apps/details?id=com.ercument.sarmalix";
 
   async function shareStreak() {
@@ -614,7 +614,7 @@
     else if (r === "failed") toast("Bu cihazda paylaşım açılamadı.");
   }
 
-  /** Yalnızca olumlu bir anın hemen ardından, 90 günde en fazla bir kez, Android'de sorar. */
+  /** Asks only right after a positive moment, at most once every 90 days, on Android. */
   function maybeAskReview() {
     if (!N.isNative() || state.streak < 3 || state.xp < 150) return;
     if (state.reviewAskedAt && C.daysBetween(state.reviewAskedAt, today()) < 90) return;
@@ -622,7 +622,7 @@
     setTimeout(function () { N.requestReview(); }, 1200);
   }
 
-  /* ---------- Ayarlar ---------- */
+  /* ---------- Settings ---------- */
   function setTheme(t) {
     document.body.classList.remove("theme-light", "theme-sepia");
     if (t === "light") document.body.classList.add("theme-light");
@@ -710,7 +710,7 @@
     setTheme(state.theme); fillSettings(); persist(); renderAll(); showOnboarding();
   }
 
-  /* ---------- Karşılama ---------- */
+  /* ---------- Welcome ---------- */
   function showOnboarding() {
     var dlg = $("onboard");
     if (state.onboarded) return;
@@ -726,7 +726,7 @@
     toast("Hazırsın! İlk odak oturumunu başlat 🚀");
   }
 
-  /* ---------- Olay yönlendirme ---------- */
+  /* ---------- Event routing ---------- */
   var actions = {
     goto: function (el) { goto(el.dataset.tab); },
     subject: function (el) { subject = el.dataset.subject; state.subject = subject; buildSubjects(); persist(); },
@@ -840,7 +840,7 @@
     renderShadow(); renderMatch(); renderReading(); renderOptic(); renderCards(); renderLog(); renderQuota();
   }
 
-  /* ---------- Beklenmeyen hatalar ---------- */
+  /* ---------- Unexpected errors ---------- */
   var lastErrToast = 0;
   function softFail(e) {
     console.error("Sarmalix hatası:", e);
@@ -849,7 +849,7 @@
   window.addEventListener("error", function (ev) { softFail(ev.error || ev.message); });
   window.addEventListener("unhandledrejection", function (ev) { softFail(ev.reason); });
 
-  /* ---------- Başlat ---------- */
+  /* ---------- Start ---------- */
   setTheme(state.theme);
   fillSettings();
   $("aiPrompt").placeholder = PLACEHOLDERS.qa;
@@ -858,7 +858,7 @@
   showOnboarding();
 
   if ("serviceWorker" in navigator && !N.isNative() && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register("sw.js").catch(function () { /* çevrimdışı önbellek zorunlu değil */ });
+    navigator.serviceWorker.register("sw.js").catch(function () { /* offline cache is optional */ });
   }
 
   window.SarmalixApp = { getState: function () { return state; }, version: APP_VERSION };

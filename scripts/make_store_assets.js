@@ -1,6 +1,6 @@
-/* Play Store görsellerini gerçek arayüzden üretir.
- * Kullanım: node scripts/make_store_assets.js   (playwright gerekir: npm i -D playwright)
- * Çıktı: store/screenshots/phone-*.png (1080x1920), store/feature-graphic.png (1024x500) */
+/* Generates the Play Store visuals from the real UI.
+ * Usage: node scripts/make_store_assets.js   (needs playwright: npm i -D playwright)
+ * Output: store/screenshots/phone-*.png (1080x1920), store/feature-graphic.png (1024x500) */
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 
@@ -25,7 +25,7 @@ const AI_REPLY = "**Türev**, bir fonksiyonun bir noktadaki **anlık değişim h
   await page.goto("http://localhost:8199/");
   await page.evaluate(() => localStorage.clear());
 
-  // Gösterim verisi: gerçek çekirdek mantıkla üretilir
+  // Display data: produced with the real core logic
   await page.evaluate(() => {
     const C = window.SarmalixCore, D = window.SarmalixContent, t = C.todayKey();
     const s = C.defaultState();
@@ -65,7 +65,7 @@ const AI_REPLY = "**Türev**, bir fonksiyonun bir noktadaki **anlık değişim h
 
   await page.click("#nav-settings"); await page.click("#tc-sepia"); await shot("phone-6-temalar.png");
 
-  // Öne çıkan görsel 1024x500
+  // Feature graphic 1024x500
   const icon = fs.readFileSync(path.join(WEB, "icon-512.png")).toString("base64");
   const shotImg = (f) => "data:image/png;base64," + fs.readFileSync(path.join(OUT, "screenshots", f)).toString("base64");
   const fg = await browser.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
@@ -84,5 +84,5 @@ const AI_REPLY = "**Türev**, bir fonksiyonun bir noktadaki **anlık değişim h
   await fg.screenshot({ path: path.join(OUT, "feature-graphic.png") });
 
   await browser.close(); server.close();
-  console.log("Mağaza görselleri hazır: store/");
+  console.log("Store visuals ready: store/");
 })().catch((e) => { console.error(e); process.exit(1); });

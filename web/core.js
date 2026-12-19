@@ -1,5 +1,5 @@
-/* Sarmalix çekirdek mantık: SM-2, seri, durum göçü, puanlama.
- * Saf fonksiyonlar; tarayıcıda window.SarmalixCore, Node'da module.exports olarak kullanılır. */
+/* Sarmalix core logic: SM-2, streaks, state migration, scoring.
+ * Pure functions; exposed as window.SarmalixCore in the browser and module.exports in Node. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.SarmalixCore = factory();
@@ -12,7 +12,7 @@
 
   function pad(n) { return String(n).padStart(2, "0"); }
 
-  /** Yerel saate göre YYYY-MM-DD */
+  /** YYYY-MM-DD in local time */
   function todayKey(date) {
     var d = date || new Date();
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -44,13 +44,13 @@
     };
   }
 
-  /** Düğme (1 Tekrar, 2 Zor, 3 İyi, 4 Kolay) → SM-2 kalitesi (0-5) */
+  /** Button (1 Again, 2 Hard, 3 Good, 4 Easy) → SM-2 quality (0-5) */
   var QUALITY = { 1: 1, 2: 3, 3: 4, 4: 5 };
 
-  /** SM-2: kartı değerlendirir ve yeni bir kart nesnesi döndürür (girdiyi değiştirmez). */
+  /** SM-2: grades a card and returns a new card object (does not mutate the input). */
   function review(card, button, today) {
     var q = QUALITY[button];
-    if (q === undefined) throw new Error("Geçersiz değerlendirme: " + button);
+    if (q === undefined) throw new Error("Invalid rating: " + button);
     var t = today || todayKey();
     var c = Object.assign({}, card);
     var ef = typeof c.ef === "number" ? c.ef : DEFAULT_EASE;
@@ -62,7 +62,7 @@
       c.reps = 0;
       c.interval = 0;
       c.lapses = (c.lapses || 0) + 1;
-      c.due = t; // oturum içinde tekrar gösterilir
+      c.due = t; // shown again within the session
     } else {
       c.reps = (c.reps || 0) + 1;
       var prev = c.interval || 1;
@@ -99,7 +99,7 @@
     return s;
   }
 
-  /** Gün geçişinde seriyi günceller. Bugün aktivite yoksa çağırma; aktivite olduğunda çağır. */
+  /** Updates the streak on day rollover. Call it only when there is activity today. */
   function touchStreak(state, today) {
     var t = today || todayKey();
     if (state.lastActive === t) return state;
@@ -112,7 +112,7 @@
     return state;
   }
 
-  /** Uygulama açılışında: gün değiştiyse günlük sayaçları sıfırla, seri kopmuşsa 0'la. */
+  /** On app start: reset daily counters if the day changed, reset the streak to 0 if it broke. */
   function rolloverDay(state, today) {
     var t = today || todayKey();
     if (state.studyDay !== t) { state.minsToday = 0; state.studyDay = t; state.reviewsToday = 0; }
@@ -130,7 +130,7 @@
     return String(text).toLowerCase().replace(/[’']/g, "").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
   }
 
-  /** Gölgeleme skoru: hedef kelimelerin söylenende kaç tanesinin geçtiği (çoklu kullanım gözetilir). */
+  /** Shadowing score: how many target words appear in what was spoken (repeated use is accounted for). */
   function gradeShadow(spoken, target) {
     var pool = normalizeWords(spoken), words = normalizeWords(target), hits = 0, missed = [];
     words.forEach(function (w) {
@@ -140,7 +140,7 @@
     return { percent: words.length ? Math.round((hits / words.length) * 100) : 0, missed: missed };
   }
 
-  /** Optik form: cevap anahtarı varsa doğru/yanlış/boş, yoksa sadece işaretlenen sayısı. */
+  /** Optical sheet: correct/wrong/blank if an answer key exists, otherwise just the number marked. */
   function scoreOptic(answers, key, total) {
     var marked = 0, correct = 0, wrong = 0, hasKey = key && Object.keys(key).length > 0;
     for (var q = 1; q <= total; q++) {
@@ -161,11 +161,11 @@
     };
   }
 
-  /** Eski (v5.1) veya bozuk içe aktarılan veriyi güvenli şekilde v2'ye getirir. */
+  /** Safely brings old (v5.1) or corrupt imported data up to v2. */
   function migrateState(raw) {
     var base = defaultState();
     var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-    var s = Object.assign(defaultState(), src); // base ezilmemeli: geçersiz değerler için temiz varsayılan lazım
+    var s = Object.assign(defaultState(), src); // base must not be overwritten: invalid values need a clean default
     s.v = STATE_VERSION;
     ["xp", "minsToday", "streak", "longestStreak", "dailyGoal", "reviewsToday"].forEach(function (k) {
       s[k] = Number.isFinite(Number(s[k])) ? Math.max(0, Math.round(Number(s[k]))) : base[k];

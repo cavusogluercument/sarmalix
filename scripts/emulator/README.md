@@ -1,17 +1,17 @@
-# Emülatörde çalıştır + ekran görüntüsü al
+# Run on an emulator + take screenshots
 
-`capture.sh` APK'yı emülatöre kurar, ekranları gezer, PNG alır ve `report.md` üretir.
-Çökme (FATAL EXCEPTION/ANR), WebView konsol hataları, durum çubuğu çakışması ve ölü süreç kontrol edilir.
+`capture.sh` installs the APK on an emulator, walks through the screens, takes PNGs and writes `report.md`.
+It checks for crashes (FATAL EXCEPTION/ANR), WebView console errors, status-bar overlap and a dead process.
 
-## GitHub'da (önerilen, bilgisayar gerekmez)
-Actions → "Emülatör testi ve ekran görüntüleri" → Run workflow.
-API 29/34/36 için çalışır; rapor iş özetinde, PNG'ler `emulator-api-XX` artifact'ında.
+## On GitHub (recommended, no computer needed)
+Actions → "Emulator test and screenshots" → Run workflow.
+Runs on API 29/34/36; the report is in the job summary and the PNGs are in the `emulator-api-XX` artifact.
 
-## Yerelde
-adb ve çalışan emülatör/cihaz gerekir (Node 18+):
+## Locally
+Needs adb and a running emulator/device (Node 18+):
 
     bash scripts/emulator/capture.sh android/app/build/outputs/apk/debug/app-debug.apk out
 
-Birden çok cihaz varsa `ANDROID_SERIAL=emulator-5554` verin.
+With several devices set `ANDROID_SERIAL=emulator-5554`.
 
-Not: Betik uiautomator metinlerine dayanır; arayüz metinleri değişirse `capture.sh` içindeki metinleri güncelleyin.
+Note: the script relies on uiautomator texts; if UI texts change, update the texts inside `capture.sh`.

@@ -29,7 +29,7 @@
         </activity>
     </application>
 
-    <!-- Android 11+: ses tanıma servisini bulabilmek için gerekli -->
+    <!-- Android 11+: required to discover the speech recognition service -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />

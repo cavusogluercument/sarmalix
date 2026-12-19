@@ -1,4 +1,27 @@
-# Mağaza Metinleri (Google Play, Türkçe)
+# Store Listing (Google Play)
+
+The app interface and AI coach are in Turkish and target Turkish exam candidates, so publish the **Turkish** listing as the default language and the **English** one as a translation.
+
+## English
+
+**Title (30):** Sarmalix: Exam & Language
+
+**Short description (80):** Focus timer, SM-2 flashcards, language practice and an AI coach for exam prep.
+
+**Full description:**
+Sarmalix puts everything you need for exams such as KPSS, YKS, YDS and ALES in one place (the app itself is in Turkish).
+
+⏱️ Focus: Pomodoro-style timer, daily goal, streaks and levels
+🃏 Smart cards: scientifically spaced repetition with SM-2. The app tells you what to study today
+🗣️ Language studio: shadowing for pronunciation, word matching, daily reading
+📝 Optical sheet: enter the answer key and see your net score instantly
+✨ AI coach: solve questions, summarize from a photo, generate cards, practice English, get a weekly plan (free, with a daily allowance; add your own free Gemini key for near-unlimited use)
+🔒 No account, no ads. Your data stays on your device. If you use the AI Coach, the text you write is sent to Google Gemini, so do not enter personal information. AI replies can be wrong.
+
+**Category:** Education · **Content rating:** Everyone
+**Permission declarations:** Microphone (voice input/pronunciation), Notifications (focus end and daily reminder)
+
+## Türkçe (default)
 
 **Başlık (30):** Sarmalix: Sınav & Dil Koçu
 
@@ -12,14 +35,11 @@ Sarmalix; KPSS, YKS, YDS ve ALES gibi sınavlara hazırlanırken ihtiyacın olan
 🗣️ Dil stüdyosu: Gölgeleme ile telaffuz, kelime eşleştirme, günlük okuma
 📝 Optik form: Cevap anahtarı gir, netini anında gör
 ✨ AI koç: Soru çöz, fotoğraftan özet çıkar, kart üret, İngilizce konuş, haftalık program al (ücretsiz, günlük hak; istersen kendi ücretsiz Gemini anahtarınla sınırsıza yakın)
-🔒 Hesap yok, reklam yok. Verilerin cihazında kalır. AI Koç'u kullanırsan yazdığın metin Google Gemini'ye gönderilir; kişisel bilgi yazma
+🔒 Hesap yok, reklam yok. Verilerin cihazında kalır. AI Koç'u kullanırsan yazdığın metin Google Gemini'ye gönderilir; kişisel bilgi yazma. AI yanıtları hatalı olabilir.
 
-**Kategori:** Eğitim · **İçerik derecelendirmesi:** Herkes
-**Gerekli izin açıklamaları:** Mikrofon (sesle yazma/telaffuz), Bildirim (odak bitişi ve günlük hatırlatma)
+## Assets
+Ready in `store/`: `icon-512.png` (store icon), `feature-graphic.png` (1024x500), `screenshots/phone-*.png` (1080x1920, 6 files).
+To regenerate: `node scripts/make_store_assets.js`. The data shown is sample data (for the store images); the UI is the real app interface.
 
-## Görseller
-`store/` klasöründe hazır: `icon-512.png` (mağaza ikonu), `feature-graphic.png` (1024x500), `screenshots/phone-*.png` (1080x1920, 6 adet).
-Yeniden üretmek için: `node scripts/make_store_assets.js`. Gösterilen veriler örnek verilerdir (mağaza görseli için); uygulamanın gerçek arayüzüdür.
-
-## Tanıtım metni notu
-AI yanıtlarının hatalı olabileceğini mağaza açıklamasında da belirtmen Play politikası açısından iyi olur.
+## Note
+Stating in the store description that AI replies may be wrong is good practice for Play policy.

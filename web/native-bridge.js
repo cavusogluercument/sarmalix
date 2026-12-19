@@ -25,7 +25,7 @@
       return perm.display === "granted";
     },
 
-    /** Belirli bir zamana bildirim planlar. Başarılıysa true. */
+    /** Schedules a notification for a given time. Returns true on success. */
     async schedule(id, title, body, at) {
       try {
         if (this.isNative() && plugins().LocalNotifications) {
@@ -35,7 +35,7 @@
           });
           return true;
         }
-      } catch (e) { console.warn("Bildirim planlama hatası:", e); }
+      } catch (e) { console.warn("Notification scheduling error:", e); }
       return false;
     },
 
@@ -44,10 +44,10 @@
         if (this.isNative() && plugins().LocalNotifications) {
           await plugins().LocalNotifications.cancel({ notifications: [{ id: id }] });
         }
-      } catch (e) { console.warn("Bildirim iptal hatası:", e); }
+      } catch (e) { console.warn("Notification cancel error:", e); }
     },
 
-    /** Anında bildirim (web'de Notification API'ye düşer). */
+    /** Immediate notification (falls back to the Notification API on the web). */
     async notify(title, body) {
       try {
         if (this.isNative() && plugins().LocalNotifications) {
@@ -57,11 +57,11 @@
           var p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
           if (p === "granted") { new Notification(title, { body: body }); return true; }
         }
-      } catch (e) { console.warn("Bildirim hatası:", e); }
+      } catch (e) { console.warn("Notification error:", e); }
       return false;
     },
 
-    /** Her gün aynı saatte tekrarlayan hatırlatma. Yalnızca Android uygulamasında çalışır. */
+    /** Reminder repeating at the same time every day. Works only in the Android app. */
     async scheduleDaily(hour, minute, title, body) {
       try {
         if (this.isNative() && plugins().LocalNotifications) {
@@ -72,33 +72,33 @@
           });
           return true;
         }
-      } catch (e) { console.warn("Günlük hatırlatma hatası:", e); }
+      } catch (e) { console.warn("Daily reminder error:", e); }
       return false;
     },
 
-    /** Google Play uygulama içi değerlendirme penceresi (yalnızca Android). */
+    /** Google Play in-app review dialog (Android only). */
     async requestReview() {
       try {
         var R = plugins().InAppReview;
         if (this.isNative() && R) { await R.requestReview(); return true; }
-      } catch (e) { console.warn("Değerlendirme isteği:", e); }
+      } catch (e) { console.warn("Review request:", e); }
       return false;
     },
 
-    /** Paylaşım sayfası; yoksa Web Share, o da yoksa panoya kopyala. */
+    /** Share sheet; falls back to Web Share, then to copying to the clipboard. */
     async share(title, text, url) {
       try {
         var S = plugins().Share;
         if (this.isNative() && S) { await S.share({ title: title, text: text, url: url, dialogTitle: title }); return "shared"; }
         if (navigator.share) { await navigator.share({ title: title, text: text, url: url }); return "shared"; }
         if (navigator.clipboard) { await navigator.clipboard.writeText(text + " " + url); return "copied"; }
-      } catch (e) { if (e && e.name === "AbortError") return "cancelled"; console.warn("Paylaşım:", e); }
+      } catch (e) { if (e && e.name === "AbortError") return "cancelled"; console.warn("Share:", e); }
       return "failed";
     },
 
     async cancelDaily() { return this.cancel(DAILY_ID); },
 
-    /** Sesle yazma: önce yerel eklenti, yoksa Web Speech API. onResult(metin), onError(mesaj), onEnd() */
+    /** Voice input: native plugin first, otherwise the Web Speech API. onResult(text), onError(message), onEnd() */
     async startVoiceRecognition(lang, onResult, onError, onEnd) {
       var done = function () { if (onEnd) onEnd(); };
       try {
@@ -115,7 +115,7 @@
           }
         }
       } catch (e) {
-        console.warn("Yerel ses tanıma başarısız, Web Speech deneniyor:", e);
+        console.warn("Native speech recognition failed, trying Web Speech:", e);
       }
 
       var Web = window.SpeechRecognition || window.webkitSpeechRecognition;

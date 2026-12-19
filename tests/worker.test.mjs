@@ -6,7 +6,7 @@ const env = { GEMINI_API_KEY: "test-key" };
 const post = (body, headers = {}) =>
   new Request("https://w.example/", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 
-test("validate: mod, boş metin, uzun metin, görsel türü", () => {
+test("validate: mode, empty text, long text, image type", () => {
   assert.ok(validate({ mode: "yok", prompt: "x" }));
   assert.ok(validate({ mode: "qa", prompt: "  " }));
   assert.ok(validate({ mode: "qa", prompt: "x".repeat(9000) }));
@@ -15,25 +15,25 @@ test("validate: mod, boş metin, uzun metin, görsel türü", () => {
   assert.equal(validate({ mode: "qa", prompt: "merhaba" }), null);
 });
 
-test("her mod için sistem talimatı var; uygulamadaki 10 mod karşılanıyor", () => {
+test("every mode has a system instruction; all 10 app modes are covered", () => {
   for (const m of ["qa","roleplay","pronunciation","english","quiz","mistake","summary","flashcards","viva","planner"]) {
     assert.ok(MODES[m], m);
   }
 });
 
-test("flashcards modu JSON şeması ister, görsel inlineData olarak eklenir", () => {
+test("flashcards mode requests a JSON schema, image is attached as inlineData", () => {
   const p = buildPayload({ mode: "flashcards", prompt: "metin", imageBase64: "QQ==", imageMime: "image/png" });
   assert.equal(p.generationConfig.responseMimeType, "application/json");
   assert.ok(p.contents.at(-1).parts.some((x) => x.inlineData));
 });
 
-test("geçmiş en fazla 10 mesaja kırpılır", () => {
+test("history is trimmed to at most 10 messages", () => {
   const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "model" : "user", text: "m" + i }));
   const p = buildPayload({ mode: "roleplay", prompt: "hi", history });
   assert.equal(p.contents.length, 11);
 });
 
-test("izin verilmeyen kaynak 403, anahtar yoksa 500, GET sağlık kontrolü 200", async () => {
+test("disallowed origin 403, missing key 500, GET health check 200", async () => {
   let r = await worker.fetch(post({ mode: "qa", prompt: "x" }, { Origin: "https://evil.example" }), env);
   assert.equal(r.status, 403);
   r = await worker.fetch(post({ mode: "qa", prompt: "x" }), {});
@@ -42,12 +42,12 @@ test("izin verilmeyen kaynak 403, anahtar yoksa 500, GET sağlık kontrolü 200"
   assert.equal(r.status, 200);
 });
 
-test("APP_TOKEN tanımlıysa zorunlu", async () => {
+test("APP_TOKEN is required when defined", async () => {
   const e = { ...env, APP_TOKEN: "gizli" };
   assert.equal((await worker.fetch(post({ mode: "qa", prompt: "x" }), e)).status, 401);
 });
 
-test("başarılı akış: anahtar header'da, URL'de değil; reply döner", async () => {
+test("success flow: key in header, not in URL; reply returned", async () => {
   const realFetch = globalThis.fetch;
   let seen;
   globalThis.fetch = async (url, init) => {
@@ -65,7 +65,7 @@ test("başarılı akış: anahtar header'da, URL'de değil; reply döner", async
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("flashcards: yapılandırılmış kartlar cards olarak döner", async () => {
+test("flashcards: structured cards are returned as cards", async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '[{"front":"a","back":"b"}]' }] } }] }), { status: 200 });
   try {
@@ -74,7 +74,7 @@ test("flashcards: yapılandırılmış kartlar cards olarak döner", async () =>
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("hız sınırı: aynı IP 31. istekte 429", async () => {
+test("rate limit: same IP gets 429 on the 31st request", async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }), { status: 200 });
   try {
@@ -84,7 +84,7 @@ test("hız sınırı: aynı IP 31. istekte 429", async () => {
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("flash modelde düşünme kapatılır, pro modelde eklenmez", () => {
+test("thinking is disabled on flash models, not added on pro models", () => {
   assert.equal(buildPayload({ mode: "qa", prompt: "x" }, "gemini-2.5-flash").generationConfig.thinkingConfig.thinkingBudget, 0);
   assert.equal(buildPayload({ mode: "qa", prompt: "x" }, "gemini-2.5-pro").generationConfig.thinkingConfig, undefined);
 });
@@ -93,7 +93,7 @@ const mockGemini = (text = "ok") => {
   globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
 };
 
-test("kota: cihaz başına günlük limit, sonra 429; başka cihaz etkilenmez", async () => {
+test("quota: per-device daily limit, then 429; other devices unaffected", async () => {
   const realFetch = globalThis.fetch; mockGemini();
   try {
     const e = { ...env, DAILY_QUOTA: "3" };
@@ -110,7 +110,7 @@ test("kota: cihaz başına günlük limit, sonra 429; başka cihaz etkilenmez", 
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("kota: hatalı istek ve başarısız yanıt hak harcamaz", async () => {
+test("quota: invalid requests and failed replies do not use the allowance", async () => {
   const realFetch = globalThis.fetch;
   try {
     const e = { ...env, DAILY_QUOTA: "1" };
@@ -123,7 +123,7 @@ test("kota: hatalı istek ve başarısız yanıt hak harcamaz", async () => {
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("KV bağlıysa kota KV'de tutulur", async () => {
+test("quota is kept in KV when KV is bound", async () => {
   const realFetch = globalThis.fetch; mockGemini();
   const store = new Map();
   const QUOTA = { get: async (k) => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); } };
@@ -134,7 +134,7 @@ test("KV bağlıysa kota KV'de tutulur", async () => {
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("/report: kaydeder, boş içeriği reddeder, Gemini anahtarı gerekmez", async () => {
+test("/report: stores, rejects empty content, needs no Gemini key", async () => {
   const logs = []; const origLog = console.log; console.log = (...a) => logs.push(a.join(" "));
   const saved = new Map();
   try {
@@ -148,17 +148,17 @@ test("/report: kaydeder, boş içeriği reddeder, Gemini anahtarı gerekmez", as
   } finally { console.log = origLog; }
 });
 
-test("health: kota bilgisi ve sürüm", async () => {
+test("health: quota info and version", async () => {
   const j = await (await worker.fetch(new Request("https://w.example/"), { ...env, DAILY_QUOTA: "40" })).json();
   assert.deepEqual([j.version, j.dailyQuota], [3, 40]);
 });
 
-// ---------- Ücretsiz katman: model zinciri, genel tavan, kendi anahtar ----------
+// ---------- Free tier: model chain, global cap, own key ----------
 import { modelChain, globalCap, quotaLimit, DEFAULT_MODELS } from "../worker/index.js";
 
 const okBody = (t = "ok") => JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] });
 
-test("varsayılan zincir ücretsiz 3.x modelleri; temperature 3.x'te gönderilmez, 2.x'te gönderilir", () => {
+test("default chain is the free 3.x models; temperature is not sent on 3.x, sent on 2.x", () => {
   assert.deepEqual(modelChain({}), DEFAULT_MODELS.split(","));
   assert.ok(modelChain({})[0].includes("flash-lite"));
   assert.equal(quotaLimit({}), 10);
@@ -168,7 +168,7 @@ test("varsayılan zincir ücretsiz 3.x modelleri; temperature 3.x'te gönderilme
   assert.equal(buildPayload({ mode: "qa", prompt: "x" }, "gemini-2.5-flash").generationConfig.temperature, 0.8);
 });
 
-test("zincir: ilk model 429/404 verirse sıradakine geçer ve model adı döner", async () => {
+test("chain: if the first model gives 429/404 the next is used and the model name is returned", async () => {
   const realFetch = globalThis.fetch; const calls = [];
   globalThis.fetch = async (url) => {
     calls.push(String(url));
@@ -186,7 +186,7 @@ test("zincir: ilk model 429/404 verirse sıradakine geçer ve model adı döner"
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("tüm modeller 429: kullanıcıya yoğunluk mesajı (429), hak harcanmaz", async () => {
+test("all models 429: busy message to the user (429), allowance not used", async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("{}", { status: 429 });
   try {
@@ -200,10 +200,10 @@ test("tüm modeller 429: kullanıcıya yoğunluk mesajı (429), hak harcanmaz", 
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("genel günlük tavan dolunca herkese 429 (ücretsiz kalmak için)", async () => {
+test("when the global daily cap is reached everyone gets 429 (to stay free)", async () => {
   const realFetch = globalThis.fetch; mockGemini();
   try {
-    const store = new Map(); // izole KV: diğer testlerin genel sayacından etkilenme
+    const store = new Map(); // isolated KV: avoid the shared global counter of other tests
     const QUOTA = { get: async (k) => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); } };
     const e = { ...env, GLOBAL_DAILY_CAP: "2", QUOTA };
     const mk = (n) => post({ mode: "qa", prompt: "x" }, { "X-Sarmalix-Device": "GGGGGGGGGGGGGGGGGGGG" + String(n).padStart(3, "0"), "CF-Connecting-IP": "12.0.0." + n });
@@ -215,12 +215,12 @@ test("genel günlük tavan dolunca herkese 429 (ücretsiz kalmak için)", async 
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("kendi Gemini anahtarı: kota/tavanı atlar, sunucu anahtarı gerekmez, anahtar header ile gider", async () => {
+test("own Gemini key: skips quota/cap, needs no server key, key is sent in a header", async () => {
   const realFetch = globalThis.fetch; let seenKey;
   globalThis.fetch = async (url, init) => { seenKey = init.headers["x-goog-api-key"]; return new Response(okBody("benim"), { status: 200 }); };
   try {
     const own = "AIzaSyTestKey_1234567890abcdef";
-    const e = { DAILY_QUOTA: "1", GLOBAL_DAILY_CAP: "1" }; // sunucu anahtarı da yok
+    const e = { DAILY_QUOTA: "1", GLOBAL_DAILY_CAP: "1" }; // no server key either
     for (let i = 0; i < 3; i++) {
       const r = await worker.fetch(post({ mode: "qa", prompt: "x" }, { "X-Sarmalix-Gemini-Key": own, "X-Sarmalix-Device": "HHHHHHHHHHHHHHHHHHHHHH7", "CF-Connecting-IP": "13.0.0.1" }), e);
       const j = await r.json();
@@ -230,7 +230,7 @@ test("kendi Gemini anahtarı: kota/tavanı atlar, sunucu anahtarı gerekmez, ana
   } finally { globalThis.fetch = realFetch; }
 });
 
-test("kendi anahtar geçersizse (401/403) açıklayıcı hata; sunucu anahtarı etkilenmez", async () => {
+test("invalid own key (401/403) gives a descriptive error; server key unaffected", async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("{}", { status: 403 });
   try {
@@ -238,6 +238,6 @@ test("kendi anahtar geçersizse (401/403) açıklayıcı hata; sunucu anahtarı 
     assert.equal(r.status, 400);
     assert.match((await r.json()).error, /anahtar/);
     const bad = await worker.fetch(post({ mode: "qa", prompt: "x" }, { "X-Sarmalix-Gemini-Key": "short", "CF-Connecting-IP": "13.0.0.3" }), {});
-    assert.equal(bad.status, 500); // geçersiz biçim yok sayıldı, sunucu anahtarı da yok
+    assert.equal(bad.status, 500); // invalid format ignored, no server key either
   } finally { globalThis.fetch = realFetch; }
 });

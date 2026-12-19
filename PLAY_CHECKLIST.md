@@ -1,51 +1,51 @@
-# Google Play Yayın Kontrol Listesi
+# Google Play Release Checklist
 
-Bu liste, Play Console'da genellikle istenenleri toplar. Kurallar zamanla değişir, her adımı Console'daki güncel metinle doğrula.
+This list collects what Play Console typically asks for. Policies change over time; verify each step against the current text in the Console.
 
-## 1) Yayından önce: ücretsiz AI arka ucu (zorunlu)
-Karar: AI **ücretsiz** sunulacak. Bunun için tasarım şöyle çalışır; her maddeyi sen yapacaksın:
-- [ ] Google AI Studio'da bir API anahtarı al ve **o Google Cloud projesinde faturalandırmayı (billing) ASLA açma.** Ücretsiz katmanda limit aşılınca istekler 429 ile reddedilir, ücret kesilmez. Faturalandırma açılırsa sınırsız ücret doğabilir.
-- [ ] Worker'ı yayınla (`README.md`), `npx wrangler secret put GEMINI_API_KEY`.
-- [ ] **Önce duman testi:** `GEMINI_API_KEY=... node worker/smoke.mjs` — 10 modun hepsini gerçek API'yle dener. Bu betiği sandbox'ta çalıştıramadım; model adları ve ayarlar (özellikle flashcards JSON şeması) gerçek API'de doğrulanmalı.
-- [ ] **KV'leri oluştur** (`QUOTA`, `REPORTS`) ve `wrangler.toml`'a bağla. Yoksa kota ve genel tavan yalnızca Worker belleğinde tutulur, sıfırlanabilir.
-- [ ] `APP_TOKEN` **koyma** (herkese açık uygulamada gizli kalamaz).
-- [ ] `web/config.js` içindeki `WORKER_URL`'yi doldur, yeni sürüm derle.
-- [ ] Limitleri ayarla: `DAILY_QUOTA` (cihaz başına, varsayılan 10) ve `GLOBAL_DAILY_CAP` (herkes için günlük toplam, varsayılan 600). Ücretsiz katmanın güncel limitlerini AI Studio → Rate limits sayfasında kendi projen için gör ve genel tavanı bunun altında tut. Limitler proje başınadır, günlük hak Pasifik saatiyle gece yarısı yenilenir.
-- [ ] Model zinciri (`GEMINI_MODELS`): varsayılan `gemini-3.5-flash-lite → gemini-3.1-flash-lite → gemini-3.6-flash`. Biri dolar/kalkarsa sıradakine geçer. Google model adlarını sık değiştiriyor (`gemini-2.5-flash` yeni anahtarlara kapalı olabilir); duman testi bunu yakalar.
-- [ ] Kapasite dolunca kullanıcı "çok yoğun" mesajı görür ve **kendi ücretsiz Gemini anahtarını** Ayarlar'a girerek devam edebilir. Uygulamanın AI dışındaki her şeyi (odak, kartlar, dil, optik) AI olmadan çalışır.
-- [ ] **Önemli gizlilik gerçeği:** Gemini ücretsiz katmanında içerikler Google tarafından ürün geliştirmede kullanılabilir. Uygulama bunu onay penceresinde ve `PRIVACY.md`'de söylüyor; mağaza açıklamasında da belirt.
-- [ ] **Bölge kısıtı (doğrula):** Google'ın Gemini API koşulları AB/AEA, Birleşik Krallık ve İsviçre'deki son kullanıcılara hizmet verirken ücretli hizmet kullanımını gerektirebilir. Bu bölgelerde AI'ı sunmadan önce güncel koşulları oku; gerekirse Play Console'da bu ülkeleri hariç tut veya AI'ı bu bölgelerde kapat. Bunu bir hukuk uzmanına da danış.
-- [ ] Cloudflare'de ek koruma: Rate Limiting kuralı.
+## 1) Before release: the free AI backend (required)
+Decision: the AI coach is offered **for free**. The design below makes that work; you have to do every item yourself:
+- [ ] Get an API key in Google AI Studio and **NEVER enable billing on that Google Cloud project.** On the free tier, requests over the limit are rejected with 429 and nothing is charged. If billing is enabled, unlimited charges can occur.
+- [ ] Deploy the Worker (see `README.md`) and run `npx wrangler secret put GEMINI_API_KEY`.
+- [ ] **Smoke test first:** `GEMINI_API_KEY=... node worker/smoke.mjs` exercises all 10 modes against the real API. This script has not been run in the development sandbox; model names and settings (especially the flashcards JSON schema) must be verified against the real API.
+- [ ] **Create the KV namespaces** (`QUOTA`, `REPORTS`) and bind them in `wrangler.toml`. Without them the quota and global cap live only in Worker memory and can reset.
+- [ ] **Do not set** `APP_TOKEN` (a secret cannot stay secret in a public app).
+- [ ] Fill in `WORKER_URL` in `web/config.js` and build a new release.
+- [ ] Tune the limits: `DAILY_QUOTA` (per device, default 10) and `GLOBAL_DAILY_CAP` (daily total for everyone, default 600). Check the current free-tier limits for your own project under AI Studio → Rate limits and keep the global cap below them. Limits are per project; the daily allowance resets at midnight Pacific time.
+- [ ] Model chain (`GEMINI_MODELS`): default `gemini-3.5-flash-lite → gemini-3.1-flash-lite → gemini-3.6-flash`. If one is exhausted or retired, the next is used. Google renames models often (`gemini-2.5-flash` may be closed to new keys); the smoke test catches this.
+- [ ] When capacity runs out, users see a "very busy" message and can continue by entering **their own free Gemini key** in Settings. Everything except AI (focus, cards, language, optical sheet) works without AI.
+- [ ] **Important privacy fact:** on the Gemini free tier, content may be used by Google to improve its products. The app says so in the consent dialog and in `PRIVACY.md`; say it in the store listing too.
+- [ ] **Region restriction (verify):** Google's Gemini API terms may require paid services when serving end users in the EU/EEA, the UK and Switzerland. Read the current terms before offering AI in those regions; if needed, exclude those countries in Play Console or disable AI there. Consult a lawyer as well.
+- [ ] Extra protection on Cloudflare: add a Rate Limiting rule.
 
-## 2) Gizlilik ve politika
-- [ ] Gizlilik sayfası `docs/privacy.html` olarak hazır (`python3 scripts/make_privacy_page.py` ile PRIVACY.md'den üretilir). Yayınlamak için: GitHub → Settings → Pages → Source: *Deploy from a branch*, Branch: `main`, klasör `/docs`. URL: `https://cavusogluercument.github.io/sarmalix/privacy.html` — bunu Play Console'a gir. Uygulama Ayarlar'dan bu adrese zaten bağlanıyor; hesap adını değiştirirsen `web/index.html`'deki bağlantıyı da güncelle.
-- [ ] **Data safety formu** (temkinli öneri, Console'da kendi durumuna göre doğrula):
-  - Toplanan: *Kullanıcı içeriği* (AI'a gönderilen metin/görsel), *Cihaz veya diğer kimlikler* (rastgele kimlik).
-  - Ücretsiz Gemini katmanında içerik Google tarafından ürün geliştirmede kullanılabildiği için "hizmet sağlayıcı" yerine **üçüncü tarafla paylaşım** olarak beyan etmek daha güvenli.
-  - Amaç: uygulama işlevi, kötüye kullanımı önleme. Reklam ve analitik: yok.
-  - Üçüncü tarafla paylaşım: Google (Gemini API).
-  - Android otomatik yedeği açıktır (`allowBackup`): uygulama verisi kullanıcının Google yedeğine girebilir. Data safety formunda yedeklemeyi buna göre değerlendir.
-  - Aktarımda şifreleme: evet (HTTPS). Hesap yok, silme talebi yolu: verileri cihazdadır, "Tüm Veriyi Sil" ile silinir.
-- [ ] **Üretken yapay zekâ politikası:** yanıt başına "Bildir" düğmesi eklendi, ilk kullanımda veri paylaşımı onayı alınıyor, uygulama yanıtların hatalı olabileceğini söylüyor. Bildirimleri düzenli incele (`wrangler tail` veya `REPORTS` KV).
-- [ ] **Hedef kitle:** 13 yaş ve üzeri seç. Çocuklara yönelik seçeneğini işaretleme (Aile politikası getirir).
-- [ ] **İçerik derecelendirmesi** anketini doldur (şiddet/cinsellik yok; kullanıcı etkileşimi yok; AI üretimi var).
-- [ ] İzin açıklamaları: Mikrofon (sesle yazma/telaffuz), Bildirim (odak bitişi/hatırlatma).
+## 2) Privacy and policy
+- [ ] The privacy page is ready as `docs/privacy.html` (generated from `PRIVACY.md` with `python3 scripts/make_privacy_page.py`). To publish: GitHub → Settings → Pages → Source: *Deploy from a branch*, Branch: `main`, folder `/docs`. URL: `https://cavusogluercument.github.io/sarmalix/privacy.html` — enter it in Play Console. The app already links to this address from Settings; if you rename the account, update the link in `web/index.html` too.
+- [ ] **Data safety form** (conservative suggestion; verify against your own situation in the Console):
+  - Collected: *User content* (text/images sent to the AI), *Device or other IDs* (random ID).
+  - Because free-tier content may be used by Google to improve its products, declaring it as **sharing with a third party** is safer than "service provider".
+  - Purpose: app functionality, abuse prevention. Ads and analytics: none.
+  - Shared with a third party: Google (Gemini API).
+  - Android auto backup is on (`allowBackup`): app data may enter the user's Google backup. Evaluate backup in the Data safety form accordingly.
+  - Encrypted in transit: yes (HTTPS). No accounts; deletion path: data lives on the device and is removed with "Delete all data" in Settings.
+- [ ] **Generative AI policy:** a per-reply "Report" button was added, a data-sharing consent is requested on first use, and the app states that replies can be wrong. Review reports regularly (`wrangler tail` or the `REPORTS` KV).
+- [ ] **Target audience:** choose 13 and over. Do not tick the children's option (it brings in the Families policy).
+- [ ] Fill in the **content rating** questionnaire (no violence/sexual content; no user-to-user interaction; AI-generated content is present).
+- [ ] Permission declarations: Microphone (voice input/pronunciation), Notifications (focus end/reminder).
 
-## 3) Mağaza sayfası
-- [ ] Başlık, kısa/uzun açıklama: `STORE_LISTING.md`
-- [ ] İkon: `store/icon-512.png` · Öne çıkan görsel: `store/feature-graphic.png` · Ekran görüntüleri: `store/screenshots/`
-- [ ] Kategori: Eğitim. İletişim e-postası ve (varsa) web sitesi.
-- [ ] İsteğe bağlı: 7 ve 10 inç tablet ekran görüntüleri (tabletlerde öne çıkmak için).
+## 3) Store listing
+- [ ] Title, short and long description: `STORE_LISTING.md`
+- [ ] Icon: `store/icon-512.png` · Feature graphic: `store/feature-graphic.png` · Screenshots: `store/screenshots/`
+- [ ] Category: Education. Contact email and (if any) website.
+- [ ] Optional: 7- and 10-inch tablet screenshots (to be featured on tablets).
 
-## 4) Test ve yayın
-- [ ] Release iş akışını çalıştır (`Release Sarmalix`), **AAB**'yi Play Console'a yükle. Play App Signing'i kabul et.
-- [ ] Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce **kapalı test** şartı olabilir (belirli sayıda test kullanıcısı, belirli gün). Güncel şartı Console'da kontrol et ve test grubunu önceden kur.
-- [ ] Odak bitiş bildirimi Android pil tasarrufu (Doze) nedeniyle birkaç dakika gecikebilir: tam zamanlı alarm izni (SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM) Play politikasında kısıtlıdır, bilerek eklenmedi. Uygulama açıldığında süre her zaman doğru görünür. Telefonda gecikmeyi ölç; kabul edilemezse izin için Play'e gerekçe sunmayı düşün.
-- [ ] Gerçek bir telefonda dene: ses tanıma, günlük hatırlatma, odak bitişi bildirimi, AI akışı, kota doluyken hata mesajı, yedek al/yükle.
-- [ ] Pre-launch raporunu (Console otomatik çalıştırır) incele.
+## 4) Testing and release
+- [ ] Run the release workflow (`Release Sarmalix`) and upload the **AAB** to Play Console. Accept Play App Signing.
+- [ ] New personal developer accounts may need a **closed test** before production (a number of testers for a number of days). Check the current requirement in the Console and set up the test group in advance.
+- [ ] The focus-end notification can be delayed by a few minutes by Android battery saving (Doze). The exact-alarm permission (SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM) is restricted by Play policy and was deliberately not added. The remaining time is always correct when the app is opened. Measure the delay on a phone; if unacceptable, consider justifying the permission to Play.
+- [ ] Try it on a real phone: speech recognition, daily reminder, focus-end notification, the AI flow, the error message when quota is exhausted, backup export/import.
+- [ ] Review the pre-launch report (the Console runs it automatically).
 
-## 5) Yayından sonra puanı koruyan işler
-- Yorumlara hızlı ve nazik cevap ver; hata raporlarını ilk haftada kapat.
-- Çökme/ANR oranlarını Android Vitals'tan izle.
-- Uygulama içi değerlendirme isteği yalnızca olumlu anlarda ve 90 günde bir kez çıkar (3+ günlük seri ve yeterli XP sonrası); sayıları değiştirmek `web/app.js` → `maybeAskReview`.
-- Her sürümde `versionCode` artır.
+## 5) Keeping the rating up after launch
+- Reply to reviews quickly and politely; close bug reports in the first week.
+- Watch crash/ANR rates in Android Vitals.
+- The in-app review prompt appears only at positive moments and at most once every 90 days (after a 3+ day streak and enough XP); to change the numbers see `web/app.js` → `maybeAskReview`.
+- Increase `versionCode` with every release.

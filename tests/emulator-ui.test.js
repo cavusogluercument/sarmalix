@@ -15,37 +15,37 @@ ${node("Ba&#351;lat &amp; devam", "[100,1200][500,1300]")}
 <node text="24:58" class="android.widget.TextView" content-desc="" clickable="false" bounds="[300,700][800,800]" />
 </hierarchy>`;
 
-test("parseNodes: sınırlar, ters çevirme (&amp;) ve sayıları okur", () => {
+test("parseNodes: reads bounds, unescapes (&amp;) and numbers", () => {
   const n = parseNodes(XML);
   assert.equal(n.length, 9);
   assert.deepEqual([n[0].l, n[0].t, n[0].r, n[0].b, n[0].cx, n[0].cy], [120, 90, 400, 160, 260, 125]);
   assert.ok(n.some((x) => x.text === "Başlat & devam" || x.text.includes("& devam")));
 });
 
-test("findNode: alt gezinmede 'Dil' başlıktaki 'Dil Öğrenme…' yerine düğmeyi bulur", () => {
+test("findNode: in the bottom nav 'Dil' finds the button, not the 'Dil Öğrenme…' heading", () => {
   const n = findNode(parseNodes(XML), "Dil", { bottom: true });
   assert.equal(n.text, "Dil");
   assert.deepEqual([n.cx, n.cy], [270, 2270]);
 });
 
-test("findNode: emoji önekli düğme tam eşleşme sayılır; --exact yalnızca eşleşeni döner", () => {
+test("findNode: an emoji-prefixed button counts as an exact match; --exact returns only the match", () => {
   const nodes = parseNodes(XML);
   assert.equal(findNode(nodes, "Odak", { bottom: true, exact: true }).text, "⏱️ Odak");
   assert.equal(findNode(nodes, "Dil", { exact: true }).text, "Dil");
   assert.equal(findNode(nodes, "Yok böyle bir şey"), null);
 });
 
-test("findNode: --bottom üstteki eşleşmeleri eler", () => {
+test("findNode: --bottom filters out matches near the top", () => {
   assert.equal(findNode(parseNodes(XML), "Sarmalix", { bottom: true }), null);
   assert.ok(findNode(parseNodes(XML), "Sarmalix"));
 });
 
-test("firstText: zamanlayıcı biçimini bulur", () => {
+test("firstText: finds the timer format", () => {
   assert.equal(firstText(parseNodes(XML), "^\\d\\d:\\d\\d$"), "24:58");
   assert.equal(firstText(parseNodes(XML), "^99:99$"), null);
 });
 
-test("bozuk/boş XML çökertmez", () => {
+test("corrupt/empty XML does not crash", () => {
   assert.deepEqual(parseNodes(""), []);
   assert.deepEqual(parseNodes("<hierarchy><node bounds=\"bozuk\" /></hierarchy>"), []);
 });

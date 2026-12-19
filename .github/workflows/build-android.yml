@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Unit tests (SM-2 çekirdeği + Worker)
+      - name: Unit tests (SM-2 core + Worker)
         run: npm test
 
   e2e:
@@ -28,7 +28,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.66.1
           npx playwright install --with-deps chromium
-      - name: Arayüz testleri (tarayıcı, sahte Worker)
+      - name: UI tests (browser, fake Worker)
         run: npm run test:e2e
 
   build:

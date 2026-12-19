@@ -3,21 +3,21 @@ main = "index.js"
 compatibility_date = "2026-01-01"
 
 [vars]
-# Ücretsiz katmandaki modeller, sırayla denenir (biri dolarsa/yoksa sıradakine geçer):
+# Models on the free tier, tried in order (if one is exhausted or missing, the next is used):
 GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash"
-# Cihaz başına günlük ücretsiz AI hakkı (maliyet kontrolü):
+# Free AI allowance per device per day (cost control):
 DAILY_QUOTA = "10"
-# Tüm kullanıcılar için günlük toplam AI isteği tavanı (ücretsiz limitlerin altında kal):
+# Total daily AI request cap across all users (stay below the free-tier limits):
 GLOBAL_DAILY_CAP = "600"
-# Tarayıcı/PWA olarak barındırırsan kaynağını virgülle ekle (Android uygulaması zaten izinli):
+# If you host it as a browser/PWA, add its origin here, comma-separated (the Android app is already allowed):
 # ALLOWED_ORIGINS = "https://sarmalix.example.com"
 
-# Gizli değerler (kod içine yazma):
+# Secrets (never put them in code):
 #   npx wrangler secret put GEMINI_API_KEY
-#   npx wrangler secret put APP_TOKEN        (isteğe bağlı, uygulamadaki "Erişim Anahtarı" ile aynı olmalı)
+#   npx wrangler secret put APP_TOKEN        (optional; must match the "Access Key" in the app)
 
-# Kalıcı kota ve bildirim kaydı için (önerilir; yoksa kota isolate belleğinde tutulur):
-#   npx wrangler kv namespace create QUOTA      -> çıkan id'yi aşağıya yaz
+# For persistent quota and report storage (recommended; otherwise quota lives in isolate memory):
+#   npx wrangler kv namespace create QUOTA      -> put the printed id below
 #   npx wrangler kv namespace create REPORTS
 # [[kv_namespaces]]
 # binding = "QUOTA"

@@ -1,9 +1,9 @@
-"""Sarmalix ikonlarını üretir (sarmal/spiral motifi). Kullanım: python3 scripts/make_icons.py"""
+"""Generates the Sarmalix icons (spiral motif). Usage: python3 scripts/make_icons.py"""
 import math, os
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SS = 4  # süper-örnekleme
+SS = 4  # supersampling
 
 
 def gradient(size, c1=(91, 108, 255), c2=(139, 92, 246)):
@@ -17,7 +17,7 @@ def gradient(size, c1=(91, 108, 255), c2=(139, 92, 246)):
 
 
 def spiral_layer(size, scale=0.62):
-    """Şeffaf zemin üzerinde beyaz sarmal."""
+    """White spiral on a transparent background."""
     big = size * SS
     layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -35,7 +35,7 @@ def spiral_layer(size, scale=0.62):
         w = big * (0.022 + 0.05 * t1)
         d.line([(x1, y1), (x2, y2)], fill=(255, 255, 255, 255), width=int(w))
         d.ellipse([x2 - w / 2, y2 - w / 2, x2 + w / 2, y2 + w / 2], fill=(255, 255, 255, 255))
-    # merkez nokta (yeşil vurgu)
+    # center dot (green accent)
     r0 = big * 0.035
     d.ellipse([cx - r0, cy - r0, cx + r0, cy + r0], fill=(16, 185, 129, 255))
     return layer.resize((size, size), Image.LANCZOS)
@@ -74,18 +74,18 @@ def save(img, *parts):
 # Web / PWA
 save(compose(512, "round"), "web", "icon-512.png")
 save(compose(192, "round"), "web", "icon-192.png")
-save(compose(512, "full", scale=0.5), "web", "icon-maskable-512.png")  # güvenli alan için daha küçük sarmal
+save(compose(512, "full", scale=0.5), "web", "icon-maskable-512.png")  # smaller spiral for the safe zone
 
-# Google Play mağaza ikonu: kare, tam dolu (Play köşeleri kendisi yuvarlar)
+# Google Play store icon: square, full bleed (Play rounds the corners itself)
 save(compose(512, "full", scale=0.6), "store", "icon-512.png")
 
-# Android launcher ikonları
+# Android launcher icons
 legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 fg = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
 for dens, px in legacy.items():
     save(compose(px, "round"), "resources", "android", f"mipmap-{dens}", "ic_launcher.png")
     save(compose(px, "circle"), "resources", "android", f"mipmap-{dens}", "ic_launcher_round.png")
 for dens, px in fg.items():
-    layer = spiral_layer(px, scale=0.44)  # adaptif ikon güvenli alanı (merkez %66)
+    layer = spiral_layer(px, scale=0.44)  # adaptive icon safe zone (center 66%)
     save(layer, "resources", "android", f"mipmap-{dens}", "ic_launcher_foreground.png")
-print("ikonlar üretildi")
+print("icons generated")

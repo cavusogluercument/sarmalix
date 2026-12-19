@@ -1,8 +1,8 @@
-name: Emülatör testi ve ekran görüntüleri
+name: Emulator test and screenshots
 
-# Elle çalıştırılır (Actions → bu iş akışı → Run workflow). Debug APK'yı derler, farklı Android
-# sürümlerinde emülatörde açar, ekranları gezer, ekran görüntüsü alır ve çökme/konsol hatası arar.
-# Sonuç: iş özetinde rapor + "emulator-api-XX" artifact'ında PNG'ler, logcat ve report.md.
+# Run manually (Actions → this workflow → Run workflow). Builds the debug APK, opens it on emulators of
+# different Android versions, walks through the screens, takes screenshots and looks for crashes/console errors.
+# Result: report in the job summary + PNGs, logcat and report.md in the "emulator-api-XX" artifact.
 on:
   workflow_dispatch:
   pull_request:
@@ -78,7 +78,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Emülatörde çalıştır ve ekran görüntüsü al
+      - name: Run on emulator and capture screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
@@ -87,11 +87,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: bash scripts/emulator/capture.sh apk/app-debug.apk emulator-out
-      - name: Raporu iş özetine yaz
+      - name: Write report to job summary
         if: always()
         run: |
           echo "## Android API ${{ matrix.api-level }}" >> "$GITHUB_STEP_SUMMARY"
-          cat emulator-out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Rapor üretilemedi." >> "$GITHUB_STEP_SUMMARY"
+          cat emulator-out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Report could not be generated." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* uiautomator XML çözümleyici: emülatörde ekrandaki düğmeleri metne göre bulur.
+/* uiautomator XML parser: finds on-screen buttons by text on the emulator.
  * CLI:
- *   node ui.js find   <xml> <metin> [--bottom] [--exact]   -> "x y" (dokunulacak merkez), bulunamazsa çıkış kodu 1
- *   node ui.js bounds <xml> <metin> [--exact]              -> "sol üst sağ alt"
- *   node ui.js text   <xml> <regex>                        -> regex'e uyan ilk metin
- *   node ui.js has    <xml> <metin>                        -> çıkış kodu 0/1
+ *   node ui.js find   <xml> <text> [--bottom] [--exact]   -> "x y" (center to tap); exit code 1 if not found
+ *   node ui.js bounds <xml> <text> [--exact]              -> "left top right bottom"
+ *   node ui.js text   <xml> <regex>                       -> first text matching the regex
+ *   node ui.js has    <xml> <text>                        -> exit code 0/1
  */
 "use strict";
 const fs = require("fs");
@@ -40,7 +40,7 @@ function findNode(nodes, query, opts = {}) {
   for (const n of nodes) {
     if (n.r <= n.l || n.b <= n.t) continue;
     const ls = labels(n);
-    // Emoji gibi önekleri tolere et: "⏱️ Odak" ~ "Odak"
+    // Tolerate prefixes such as emoji: "⏱️ Odak" ~ "Odak"
     const stripped = ls.map((x) => x.replace(/^[^\p{L}\p{N}]+/u, "").trim());
     const exact = ls.some((x) => x === q) || stripped.some((x) => x === q);
     const contains = ls.some((x) => x.includes(q));
@@ -49,7 +49,7 @@ function findNode(nodes, query, opts = {}) {
     let score = 0;
     if (exact) score += 100;
     if (n.clickable) score += 10;
-    score -= Math.log(n.area); // daha özgül (küçük) öğe tercih edilir
+    score -= Math.log(n.area); // prefer the more specific (smaller) element
     if (score > bestScore) { bestScore = score; best = n; }
   }
   return best;
@@ -83,7 +83,7 @@ if (require.main === module) {
     if (t === null) process.exit(1);
     console.log(t);
   } else {
-    console.error("kullanım: ui.js find|bounds|has|text <xml> <arg> [--bottom] [--exact]");
+    console.error("usage: ui.js find|bounds|has|text <xml> <arg> [--bottom] [--exact]");
     process.exit(2);
   }
 }

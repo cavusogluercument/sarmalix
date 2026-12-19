@@ -1,8 +1,8 @@
-// Sarmalix Cloudflare Worker - güvenli Gemini API proxy (v2)
+// Sarmalix Cloudflare Worker - secure Gemini API proxy (v2)
 //
-// Sözleşme (uygulama <-> worker):
-//   İstek  (POST, JSON): { mode, prompt, exam?, imageBase64?, imageMime?, history? }
-//   Yanıt  (JSON):       { reply: string, cards?: [{front, back}] }
+// Contract (app <-> worker):
+//   Request  (POST, JSON): { mode, prompt, exam?, imageBase64?, imageMime?, history? }
+//   Response (JSON):      { reply: string, cards?: [{front, back}] }
 //   Hata   (JSON):       { error: string }
 //
 // Kurulum:
@@ -41,7 +41,7 @@ const MAX_HISTORY = 10;
 const RATE_LIMIT = 30; // istek
 const RATE_WINDOW_MS = 10 * 60 * 1000; // 10 dakika
 
-const hits = new Map(); // isolate-başına en iyi çaba hız sınırı
+const hits = new Map(); // best-effort per-isolate rate limit
 
 function allowedOrigins(env) {
   const extra = (env.ALLOWED_ORIGINS || "")
@@ -85,9 +85,9 @@ function rateLimited(ip, now = Date.now()) {
   return entry.count > RATE_LIMIT;
 }
 
-// ---- Cihaz başına günlük kota (KV bağlıysa kalıcı, değilse isolate belleği) ----
-// Ücretsiz katmanda bulunan, hafif modellerden başlayan zincir. Her modelin ücretsiz kotası ayrı sayılır;
-// biri dolarsa (429) veya bulunamazsa (404) sıradaki denenir.
+// ---- Per-device daily quota (persistent if KV is bound, otherwise isolate memory) ----
+// Chain of free-tier models, starting with the lightest. Each model has its own free quota;
+// if one is exhausted (429) or not found (404), the next one is tried.
 export const DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash";
 const USER_KEY_RE = /^[A-Za-z0-9_-]{20,80}$/;
 const BUSY_MSG = "AI şu an çok yoğun (ücretsiz kapasite doldu). Biraz sonra veya yarın tekrar dene; ya da Ayarlar → Gelişmiş'ten kendi ücretsiz Gemini anahtarını ekle.";
@@ -155,9 +155,9 @@ export function buildPayload({ mode, prompt, exam, imageBase64, imageMime, histo
     contents,
     generationConfig: { maxOutputTokens: 8192 },
   };
-  // Gemini 3.x'te temperature/top_p/top_k kullanımdan kalktı; yalnızca 2.x modellerde gönderilir.
+  // temperature/top_p/top_k are deprecated on Gemini 3.x; sent only to 2.x models.
   if (/^gemini-2/i.test(model || "")) payload.generationConfig.temperature = mode === "quiz" || mode === "flashcards" ? 0.6 : 0.8;
-  // 2.5 Flash'ta "düşünme" token'ları çıktı limitinden yer; kısa koçluk yanıtları için kapat.
+  // On 2.5 Flash, "thinking" tokens eat into the output limit; turn them off for short coaching replies.
   if (/^gemini-2\.5-flash/i.test(model || "")) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
 
   if (mode === "flashcards") {
@@ -204,7 +204,7 @@ async function callGemini(env, body, signal, apiKey) {
       await new Promise((r) => setTimeout(r, 600));
       res = await fetch(url, init);
     }
-    // Kota dolu (429), model yok (404) veya geçici sorun (503): sıradaki modele geç
+    // Quota exhausted (429), model missing (404) or transient problem (503): fall through to the next model
     if (![404, 429, 503].includes(res.status) || i === models.length - 1) break;
   }
   return { res, model: used };
@@ -263,7 +263,7 @@ export default {
     if (pathname === "/report") return handleReport(request, env);
 
     const userKeyRaw = request.headers.get("X-Sarmalix-Gemini-Key");
-    const userKey = userKeyRaw && USER_KEY_RE.test(userKeyRaw) ? userKeyRaw : null; // kullanıcının kendi ücretsiz anahtarı: asla kaydedilmez/loglanmaz
+    const userKey = userKeyRaw && USER_KEY_RE.test(userKeyRaw) ? userKeyRaw : null; // the user's own free key: never stored or logged
     const apiKey = userKey || env.GEMINI_API_KEY;
     if (!apiKey) {
       return json({ error: "Sunucuda GEMINI_API_KEY tanımlı değil." }, 500, request, env);
@@ -296,7 +296,7 @@ export default {
       if (usedBefore >= limit) {
         return json({ error: `Günlük ücretsiz AI hakkın (${limit}) doldu. Yarın yenilenir; istersen Ayarlar → Gelişmiş'ten kendi ücretsiz Gemini anahtarını ekleyebilirsin.`, quota: { limit, remaining: 0 } }, 429, request, env);
       }
-      // Genel günlük tavan: ücretsiz katman aşılmasın (faturalandırma açık olmasa da hizmet kalitesi için)
+      // Global daily cap: stay within the free tier (and protect service quality even when billing is off)
       if ((await quotaUsed(env, "global")) >= globalCap(env)) {
         return json({ error: BUSY_MSG, quota: { limit, remaining: Math.max(0, limit - usedBefore) } }, 429, request, env);
       }
@@ -332,7 +332,7 @@ export default {
           const cards = JSON.parse(reply);
           if (Array.isArray(cards)) out.cards = cards.filter((c) => c && c.front && c.back);
         } catch {
-          /* istemci tarafı yedek ayrıştırma yapar */
+          /* the client does fallback parsing */
         }
       }
       return json(out, 200, request, env);

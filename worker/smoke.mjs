@@ -1,10 +1,10 @@
-// Gerçek Gemini API ile 10 modun hepsini dener (Worker kodunu yerelde çağırır, dağıtım gerekmez).
-// Kullanım:  GEMINI_API_KEY=AIza... node worker/smoke.mjs
-// İstersen:  GEMINI_MODELS="gemini-3.5-flash-lite,gemini-3.6-flash" node worker/smoke.mjs
+// Exercises all 10 modes against the real Gemini API (calls the Worker code locally; no deployment needed).
+// Usage:     GEMINI_API_KEY=AIza... node worker/smoke.mjs
+// Optional:  GEMINI_MODELS="gemini-3.5-flash-lite,gemini-3.6-flash" node worker/smoke.mjs
 import worker, { MODES, modelChain } from "./index.js";
 
 const key = process.env.GEMINI_API_KEY;
-if (!key) { console.error("GEMINI_API_KEY tanımla."); process.exit(1); }
+if (!key) { console.error("Set GEMINI_API_KEY."); process.exit(1); }
 const env = { GEMINI_API_KEY: key, GEMINI_MODELS: process.env.GEMINI_MODELS, DAILY_QUOTA: "1000", GLOBAL_DAILY_CAP: "10000" };
 console.log("Model zinciri:", modelChain(env).join(" → "));
 
@@ -24,7 +24,7 @@ for (const mode of Object.keys(MODES)) {
   const okk = res.status === 200 && j.reply;
   if (!okk) bad++;
   console.log(`${okk ? "OK  " : "HATA"} ${mode.padEnd(13)} ${res.status} ${String(Date.now() - t0).padStart(5)}ms ${j.model || ""} ${okk ? j.reply.replace(/\s+/g, " ").slice(0, 70) : j.error}`);
-  if (mode === "flashcards" && okk) console.log("     kartlar:", Array.isArray(j.cards) ? j.cards.length + " adet" : "JSON ayrıştırılamadı (istemci yedeği devreye girer)");
+  if (mode === "flashcards" && okk) console.log("     cards:", Array.isArray(j.cards) ? j.cards.length + " cards" : "JSON could not be parsed (client fallback applies)");
 }
-console.log(bad ? `\n${bad} mod başarısız.` : "\nTüm modlar çalışıyor.");
+console.log(bad ? `\n${bad} mode(s) failed.` : "\nAll modes work.");
 process.exit(bad ? 1 : 0);

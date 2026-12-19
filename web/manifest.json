@@ -1,7 +1,7 @@
 {
   "name": "Sarmalix",
   "short_name": "Sarmalix",
-  "description": "Odak zamanlayıcı, SM-2 aralıklı tekrar kartları, dil stüdyosu ve AI eğitim koçu.",
+  "description": "Focus timer, SM-2 spaced-repetition cards, language studio and AI study coach.",
   "lang": "tr",
   "start_url": "./index.html",
   "scope": "./",

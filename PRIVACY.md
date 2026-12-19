@@ -1,15 +1,15 @@
-# Sarmalix Gizlilik Politikası
+# Sarmalix Privacy Policy
 
-Son güncelleme: 18 Aralık 2026 (v2.1)
+Last updated: 18 December 2026 (v2.1)
 
-- **Hesap yok.** Sarmalix kayıt veya giriş istemez.
-- **Veriler cihazında.** Kartlar, XP, ayarlar ve çalışma geçmişi yalnızca cihazındaki uygulama deposunda tutulur. Yedek dosyasını sen indirir ve sen yüklersin.
-- **AI özelliği.** AI Koç'u kullandığında yazdığın metin, eklediğin görsel ve (rol yapma/soru-cevap modlarında) son birkaç mesaj, kendi kurduğun Cloudflare Worker üzerinden Google Gemini API'ye gönderilir. Bu veriler Sarmalix tarafından saklanmaz. Ancak AI hizmeti Gemini'nin **ücretsiz katmanını** kullanır ve Google'ın koşullarına göre ücretsiz katmandaki içerikler Google tarafından ürünlerini geliştirmek için kullanılabilir. Bu nedenle AI Koç'a kişisel veya hassas bilgi yazma. İşleme Google'ın ve Cloudflare'in koşullarına tabidir. AI Koç'u kullanmazsan hiçbir şey gönderilmez.
-- **Kendi Gemini anahtarın.** İstersen Ayarlar'a kendi (ücretsiz) Gemini anahtarını girebilirsin. Anahtar yalnızca cihazında saklanır ve Sarmalix'in JSON yedeğine yazılmaz. Android'in otomatik yedekleme özelliği açıksa uygulama verileri (bu anahtar dahil) Google hesabına, Google'ın yedekleme koşullarına göre şifreli olarak yedeklenebilir; bunu telefon ayarlarından kapatabilirsin; AI isteğiyle birlikte aktarım sırasında Worker üzerinden Gemini'ye iletilir ve Sarmalix tarafından saklanmaz veya kaydedilmez.
-- **Rastgele cihaz kimliği.** Uygulama ilk açılışta rastgele bir kimlik üretir (hesaba, telefon numarasına veya reklam kimliğine bağlı değildir). Yalnızca AI isteklerinde günlük ücretsiz kullanım hakkını saymak ve kötüye kullanımı önlemek için AI hizmetine gönderilir. Yedek dosyasına yazılmaz.
-- **Yanıtı bildir.** AI yanıtında "Bildir"e basarsan o yanıt, sorduğun metin ve yazdığın not, güvenlik incelemesi için AI hizmetimize gönderilir ve en fazla 90 gün saklanır.
-- **Mikrofon.** Yalnızca sesle yazma ve telaffuz alıştırması için, sen düğmeye bastığında kullanılır. Ses kaydı saklanmaz; metne çevirme cihazın ses tanıma servisi tarafından yapılır.
-- **Bildirimler.** Yalnızca odak süresi bitişi ve seçtiğin günlük hatırlatma için yerel bildirimler kullanılır.
-- **Analitik ve reklam yok.** Üçüncü taraf takip veya reklam kütüphanesi kullanılmaz.
+- **No account.** Sarmalix does not ask you to sign up or log in.
+- **Data stays on your device.** Cards, XP, settings and study history are kept only in the app's storage on your device. You download and upload the backup file yourself.
+- **AI feature.** When you use the AI Coach, the text you write, any image you attach and (in role-play and Q&A modes) the last few messages are sent to the Google Gemini API through the Cloudflare Worker that operates the service. Sarmalix does not store this data. However, the AI service uses Gemini's **free tier**, and under Google's terms content on the free tier may be used by Google to improve its products. Therefore do not enter personal or sensitive information into the AI Coach. Processing is subject to Google's and Cloudflare's terms. If you do not use the AI Coach, nothing is sent.
+- **Your own Gemini key.** You may enter your own (free) Gemini key in Settings. The key is stored only on your device and is not written to Sarmalix's JSON backup. If Android's automatic backup is on, app data (including this key) may be backed up to your Google account, encrypted under Google's backup terms; you can turn this off in your phone settings. The key is forwarded through the Worker to Gemini together with the AI request and is not stored or logged by Sarmalix.
+- **Random device ID.** On first launch the app generates a random ID (not tied to an account, phone number or advertising ID). It is sent to the AI service only with AI requests, to count the daily free allowance and prevent abuse. It is not written to the backup file.
+- **Report a reply.** If you press "Report" on an AI reply, that reply, the text you asked and the note you wrote are sent to our AI service for safety review and kept for at most 90 days.
+- **Microphone.** Used only for voice input and pronunciation practice, and only when you press the button. Audio is not stored; speech-to-text is done by your device's speech recognition service.
+- **Notifications.** Local notifications are used only for the end of a focus session and the daily reminder you choose.
+- **No analytics or ads.** No third-party tracking or advertising libraries are used.
 
-İletişim: GitHub deposundaki Issues bölümü.
+Contact: the Issues section of the GitHub repository.

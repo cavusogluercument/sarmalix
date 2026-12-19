@@ -1,12 +1,12 @@
-name: Release Sarmalix (imzalı AAB + APK)
+name: Release Sarmalix (signed AAB + APK)
 
-# Elle çalıştırılır. Gerekli GitHub Secrets:
+# Run manually. Required GitHub Secrets:
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 on:
   workflow_dispatch:
     inputs:
       version_code:
-        description: "versionCode (her yüklemede artmalı)"
+        description: "versionCode (must increase with every upload)"
         required: true
         default: "2"
 
