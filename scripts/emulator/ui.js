@@ -82,8 +82,10 @@ if (require.main === module) {
     const t = firstText(nodes, arg);
     if (t === null) process.exit(1);
     console.log(t);
+  } else if (cmd === "texts") {
+    for (const n of nodes) { const x = n.text || n.desc; if (x) console.log(`${n.cx},${n.cy} ${x}`); }
   } else {
-    console.error("usage: ui.js find|bounds|has|text <xml> <arg> [--bottom] [--exact]");
+    console.error("usage: ui.js find|bounds|has|text|texts <xml> <arg> [--bottom] [--exact]");
     process.exit(2);
   }
 }

@@ -24,7 +24,20 @@ pass() { say "- ✅ $*"; }
 fail() { say "- ❌ $*"; FAILS=$((FAILS+1)); }
 warn() { say "- ⚠️ $*"; WARNS=$((WARNS+1)); }
 
-dump()  { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$XML" >/dev/null 2>&1; }
+# dump: uiautomator can fail while the WebView animates, so retry until a fresh hierarchy is pulled
+dump()  {
+  local i
+  for i in 1 2 3 4 5; do
+    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    rm -f "$XML"; adb pull /sdcard/ui.xml "$XML" >/dev/null 2>&1
+    grep -q "<hierarchy" "$XML" 2>/dev/null && return 0
+    sleep 1
+  done
+  return 1
+}
+# texts: print every visible text/description (debug aid when a check fails)
+texts() { dump; node "$HERE/ui.js" texts "$XML" 2>/dev/null | head -${1:-40} | sed 's/^/    | /' | tee -a "$REPORT"; }
 shot()  { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; [ -s "$OUT/$1.png" ] || fail "screenshot failed: $1"; }
 
 # wait_text <text> [seconds]: waits until the text appears on screen
@@ -90,7 +103,7 @@ check_tab() { # <button> <file> <expected text>
   else fail "'$1' not found in the bottom nav"; fi
   sleep 1; shot "$2"
 }
-check_tab "Plan"     02b-plan    "Konu Takibi"
+check_tab "Plan"     02b-plan    "Hedef Yolun"
 check_tab "Dil"      03-dil      "Dil Öğrenme Stüdyosu"
 check_tab "Sınav"    04-sinav    "Dijital Optik Form"
 check_tab "Kartlar"  05-kartlar  "SM-2 Kartlar"
@@ -108,9 +121,10 @@ if tap_text "Odak" --bottom; then
   wait_text "Odak Zamanlayıcı" 10
   dump; T0=$($UI text "$XML" '^[0-9][0-9]:[0-9][0-9]$' || echo "")
   if tap_text "Başlat" --exact; then
-    sleep 4; dump; T1=$($UI text "$XML" '^[0-9][0-9]:[0-9][0-9]$' || echo "")
+    sleep 4; T1=""
+    for i in 1 2 3 4 5; do dump; T1=$($UI text "$XML" '^[0-9][0-9]:[0-9][0-9]$' || echo ""); [ -n "$T1" ] && break; sleep 1; done
     shot 08-zamanlayici
-    if [ -n "$T0" ] && [ -n "$T1" ] && [ "$T0" != "$T1" ]; then pass "Timer is running ($T0 → $T1)"; else fail "Timer did not advance ($T0 → $T1)"; fi
+    if [ -n "$T0" ] && [ -n "$T1" ] && [ "$T0" != "$T1" ]; then pass "Timer is running ($T0 → $T1)"; else fail "Timer did not advance ($T0 → $T1)"; texts 30; fi
     tap_text "Duraklat" --exact >/dev/null && pass "Timer paused" || warn "'Duraklat' not found"
   else fail "'Başlat' not found"; fi
 else fail "Could not return to the 'Odak' tab"; fi
@@ -118,8 +132,10 @@ else fail "Could not return to the 'Odak' tab"; fi
 # --- Bottom of Settings and external link
 tap_text "Ayarlar" --bottom >/dev/null
 sleep 1
-adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 1
-adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 1
+for i in 1 2 3 4 5; do
+  adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 1
+  dump; $UI has "$XML" "Gizlilik Politikası" && break
+done
 shot 09-ayarlar-alt
 if tap_text "Gizlilik Politikası"; then
   sleep 4; shot 10-gizlilik-baglantisi
@@ -147,7 +163,7 @@ if [ "$CRASH" -eq 0 ]; then pass "No crash/ANR in logcat"; else fail "$CRASH cra
 
 grep -E "Capacitor/Console" "$OUT/logcat.txt" | grep -iE "error|uncaught|exception|refused to" > "$OUT/console-errors.txt" || true
 CE=$(wc -l < "$OUT/console-errors.txt" | tr -d ' ')
-if [ "$CE" -eq 0 ]; then pass "No errors in the WebView console"; else fail "$CE error lines in the WebView console (console-errors.txt)"; fi
+if [ "$CE" -eq 0 ]; then pass "No errors in the WebView console"; else fail "$CE error lines in the WebView console (console-errors.txt)"; head -8 "$OUT/console-errors.txt" | cut -c1-300 | sed 's/^/    | /' | tee -a "$REPORT"; fi
 
 grep -E "Capacitor/Plugin|Capacitor.*(Plugin|plugin).*(not|fail)" -i "$OUT/logcat.txt" | grep -iE "not found|failed|error" > "$OUT/plugin-errors.txt" || true
 PE=$(wc -l < "$OUT/plugin-errors.txt" | tr -d ' ')
