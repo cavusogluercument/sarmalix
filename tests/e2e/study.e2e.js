@@ -11,6 +11,7 @@ let pass = 0, fail = 0; const ok = (n, c, x = '') => { (c ? pass++ : fail++); co
   await page.goto(srv.url); await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.selectOption('#onExam', 'KPSS'); await page.fill('#onDate', '2027-06-20'); await page.click('[data-action=onboard-done]');
   const st = () => page.evaluate(() => SarmalixApp.getState());
+  const seen = [];
 
   // ---- Quests
   ok('3 quests on the focus tab', (await page.$$('#questList .quest')).length === 3);
@@ -20,17 +21,17 @@ let pass = 0, fail = 0; const ok = (n, c, x = '') => { (c ? pass++ : fail++); co
   await page.click('#nav-plan');
   ok('plan tab opens with the exam header', /KPSS/.test(await page.textContent('#planHeader')) && /0\/\d+ konu/.test(await page.textContent('#planHeader')));
   ok('7 plan days, first is today', (await page.$$('#planDays .plan-day')).length === 7 && /Bugün/.test(await page.textContent('#planDays .plan-day h4')));
-  const firstKey = await page.getAttribute('#planDays .topic-row', 'data-key');
-  await page.click('#planDays .topic-row');
+  const firstKey = await page.getAttribute('#planDays .topic-row .st-btn', 'data-key');
+  await page.click('#planDays .topic-row .st-btn');
   let s = await st();
   ok('plan topic cycles to "studying"', s.topics[firstKey] && s.topics[firstKey].s === 1, JSON.stringify(s.topics));
-  await page.click('#planDays .topic-row');
+  await page.click('#planDays .topic-row .st-btn');
   s = await st();
   ok('second tap marks it done and counts it', s.topics[firstKey].s === 2 && s.totals.topics === 1 && s.daily.topic === 1);
   ok('done topics leave the plan', !(await page.$$eval('#planDays .topic-row', els => els.some(e => e.dataset.key === 'x'))) && (await page.$$eval('#planDays .topic-row', els => els.every(e => !e.classList.contains('s2')))));
   await page.click('details.subj > summary');
   ok('subject opens and stays open after a re-render', await page.evaluate(() => document.querySelector('details.subj').open));
-  await page.click('details.subj .topic-row'); await page.click('details.subj .topic-row'); await page.click('details.subj .topic-row');
+  await page.click('details.subj .topic-row .st-btn'); await page.click('details.subj .topic-row .st-btn'); await page.click('details.subj .topic-row .st-btn');
   s = await st();
   ok('third tap resets the topic', Object.keys(s.topics).length === 1);
   ok('subject stays open after re-render', await page.evaluate(() => document.querySelector('details.subj').open));
@@ -38,7 +39,7 @@ let pass = 0, fail = 0; const ok = (n, c, x = '') => { (c ? pass++ : fail++); co
 
   // ---- Heatmap and badges
   ok('heatmap has 12 columns of 7 days', (await page.$$('#heatmap .col')).length === 12 && (await page.$$('#heatmap .col:first-child i')).length === 7);
-  ok('badge grid lists every badge', (await page.$$('#badgeGrid .badge-item')).length === 17);
+  ok('badge grid lists every badge', (await page.$$("#badgeGrid .badge-item")).length === 19);
 
   // ---- Mistake notebook
   await page.click('#nav-optic'); await page.click('[data-action=exam-sub][data-sub=mistakes]');
@@ -95,6 +96,56 @@ let pass = 0, fail = 0; const ok = (n, c, x = '') => { (c ? pass++ : fail++); co
   await page.click('#examTimerBtn');
   ok('exam timer stops', (await page.textContent('#examTimerBtn')) === 'Başlat');
 
+
+  // ---- AI topic center: lesson, test, cards, ask
+  await page.route('https://fake-worker.example/**', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    const hdr = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: hdr });
+    seen.push(body.mode);
+    const qs = [0, 1, 2, 3, 4].map((i) => ({ q: 'Soru ' + (i + 1) + '?', options: ['a', 'b', 'c', 'd', 'e'].map((x) => x + i), answer: i % 5, explain: 'Açıklama ' + (i + 1) }));
+    const out = body.mode === 'drill' ? { reply: '[]', questions: qs, quota: { limit: 10, remaining: 8 } }
+      : body.mode === 'flashcards' ? { reply: '[]', cards: [{ front: 'Tanım?', back: 'Cevap' }, { front: 'Kural?', back: 'Madde' }] }
+      : { reply: '**Kısa Tanım**\nBu bir konu anlatımıdır. <img src=x onerror=alert(1)>', quota: { limit: 10, remaining: 9 } };
+    await route.fulfill({ status: 200, headers: { ...hdr, 'content-type': 'application/json' }, body: JSON.stringify(out) });
+  });
+  await page.evaluate(() => { const a = SarmalixApp.getState(); a.workerUrl = 'https://fake-worker.example'; a.aiConsent = true; });
+  await page.click('#nav-plan');
+  await page.click('details.subj .topic-row .name-btn');
+  ok('topic center opens', await page.evaluate(() => document.getElementById('topicDlg').open) && (await page.textContent('#tdTitle')).length > 2);
+  ok('lesson is offered before generation', (await page.$$('[data-action=td-lesson-gen]')).length === 1);
+  await page.click('[data-action=td-lesson-gen]'); await page.waitForSelector('#tdBody .ai-output');
+  s = await st();
+  ok('lesson saved and rendered safely', Object.keys(s.lessons).length === 1 && /Kısa Tanım/.test(await page.textContent('#tdBody')) && (await page.$$('#tdBody img')).length === 0);
+  const cardsBefore2 = s.cards.length;
+  await page.click('[data-action=td-cards]'); await page.waitForFunction(() => SarmalixApp.getState().cards.length > 0 && document.querySelector('#tdBody .ai-output'));
+  ok('lesson turned into cards', (await st()).cards.length === cardsBefore2 + 2);
+  await page.click('[data-action=td-view][data-v=drill]');
+  await page.click('[data-action=td-drill-gen]'); await page.waitForSelector('.drill-opt');
+  s = await st();
+  ok('test generated and stored', Object.keys(s.drills).length === 1 && s.drills[Object.keys(s.drills)[0]].qs.length === 5);
+  const mistakes0 = s.mistakes.length, xp1 = s.xp;
+  // answers: question i has correct index i; pick correct for 0,1,2 and wrong for 3,4
+  for (let i = 0; i < 5; i++) {
+    await page.click('.drill-opt:nth-of-type(' + ((i < 3 ? i : (i + 1) % 5) + 1) + ')');
+    ok('feedback shown for question ' + (i + 1), (await page.$$('.drill-opt.right')).length === 1 && /Açıklama/.test(await page.textContent('.drill-explain')));
+    await page.click('[data-action=drill-next]');
+  }
+  s = await st();
+  ok('score card shows 3/5', /3\/5/.test(await page.textContent('.drill-score')));
+  ok('first completion pays XP and counts the quest', s.xp >= xp1 + 22 && s.daily.drill === 1 && s.totals.drills === 1);
+  ok('wrong answers go to the mistake notebook', s.mistakes.length === mistakes0 + 2 && /Doğru:/.test(s.mistakes.at(-1).answer));
+  await page.click('[data-action=td-drill-start]');
+  for (let i = 0; i < 5; i++) { await page.click('.drill-opt:nth-of-type(' + (i + 1) + ')'); await page.click('[data-action=drill-next]'); }
+  s = await st();
+  ok('retake gives no extra XP or quest progress', s.daily.drill === 1 && s.totals.drills === 1 && s.totals.perfect === undefined && s.drills[Object.keys(s.drills)[0]].best === 5);
+  await page.click('[data-action=td-ask]');
+  ok('"ask AI" closes the dialog and prefills the coach', !(await page.evaluate(() => document.getElementById('topicDlg').open)) && /Sorum:/.test(await page.inputValue('#aiPrompt')));
+  ok('worker saw lesson, flashcards and drill modes', ['lesson', 'flashcards', 'drill'].every((m) => seen.includes(m)), seen.join());
+  await page.click('#nav-plan'); await page.click('details.subj .topic-row .name-btn');
+  ok('cached lesson opens without a request', /Kısa Tanım/.test(await page.textContent('#tdBody')));
+  await page.click('[data-action=topic-close]');
+
   // ---- Weak topics feed the plan, quests pay out, badges are awarded
   await page.evaluate(() => { const a = SarmalixApp.getState(); a.minsToday = 25; });
   await page.click('#nav-focus');
@@ -110,11 +161,11 @@ let pass = 0, fail = 0; const ok = (n, c, x = '') => { (c ? pass++ : fail++); co
   // ---- Persistence + backup round trip
   await page.reload(); await page.waitForTimeout(300);
   s = await st();
-  ok('study data survives a reload', s.mocks.length === 1 && s.mistakes.length === 1 && Object.keys(s.topics).length === 1);
+  ok('study data survives a reload', s.mocks.length === 1 && s.mistakes.length === 3 && Object.keys(s.topics).length === 1 && Object.keys(s.lessons).length === 1 && Object.keys(s.drills).length === 1);
   await page.click('#nav-settings');
   const dl = page.waitForEvent('download'); await page.click('[data-action=backup-export]'); const file = await dl;
   const fs = require('fs'), json = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
-  ok('backup contains the study data', json.mocks.length === 1 && json.mistakes.length === 1 && json.topics && json.badges);
+  ok('backup contains the study data', json.mocks.length === 1 && json.mistakes.length === 3 && json.topics && json.badges && json.lessons && json.drills);
 
   // ---- Layout
   await page.setViewportSize({ width: 320, height: 640 });

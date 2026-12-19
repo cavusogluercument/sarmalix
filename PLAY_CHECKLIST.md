@@ -6,10 +6,11 @@ This list collects what Play Console typically asks for. Policies change over ti
 Decision: the AI coach is offered **for free**. The design below makes that work; you have to do every item yourself:
 - [ ] Get an API key in Google AI Studio and **NEVER enable billing on that Google Cloud project.** On the free tier, requests over the limit are rejected with 429 and nothing is charged. If billing is enabled, unlimited charges can occur.
 - [ ] Deploy the Worker (see `README.md`) and run `npx wrangler secret put GEMINI_API_KEY`.
-- [ ] **Smoke test first:** `GEMINI_API_KEY=... node worker/smoke.mjs` exercises all 10 modes against the real API. This script has not been run in the development sandbox; model names and settings (especially the flashcards JSON schema) must be verified against the real API.
+- [ ] **Smoke test first:** `GEMINI_API_KEY=... node worker/smoke.mjs` exercises all 12 modes (including the topic `lesson` and `drill` modes) against the real API. This script has not been run in the development sandbox; model names and settings (especially the flashcards JSON schema) must be verified against the real API.
 - [ ] **Create the KV namespaces** (`QUOTA`, `REPORTS`) and bind them in `wrangler.toml`. Without them the quota and global cap live only in Worker memory and can reset.
 - [ ] **Do not set** `APP_TOKEN` (a secret cannot stay secret in a public app).
 - [ ] Fill in `WORKER_URL` in `web/config.js` and build a new release.
+- [ ] Note: each topic lesson, test and flashcard generation uses one request from the daily allowance (`DAILY_QUOTA`); results are cached on the device. Consider raising `DAILY_QUOTA` if the free-tier limits allow.
 - [ ] Tune the limits: `DAILY_QUOTA` (per device, default 10) and `GLOBAL_DAILY_CAP` (daily total for everyone, default 600). Check the current free-tier limits for your own project under AI Studio → Rate limits and keep the global cap below them. Limits are per project; the daily allowance resets at midnight Pacific time.
 - [ ] Model chain (`GEMINI_MODELS`): default `gemini-3.5-flash-lite → gemini-3.1-flash-lite → gemini-3.6-flash`. If one is exhausted or retired, the next is used. Google renames models often (`gemini-2.5-flash` may be closed to new keys); the smoke test catches this.
 - [ ] When capacity runs out, users see a "very busy" message and can continue by entering **their own free Gemini key** in Settings. Everything except AI (focus, cards, language, optical sheet) works without AI.

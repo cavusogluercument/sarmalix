@@ -306,3 +306,52 @@ test("migrateState: study data is validated and cleaned", () => {
   const fresh = C.migrateState(null);
   assert.deepEqual([fresh.topics, fresh.mistakes, fresh.mocks], [{}, [], []]);
 });
+
+test("streak freeze: covers missed days, is earned every 7 days, capped at 2", () => {
+  const s = C.defaultState();
+  s.streak = 5; s.lastActive = "2026-12-10"; s.freezes = 1;
+  C.rolloverDay(s, "2026-12-12");
+  assert.equal(s.streak, 5, "one missed day is covered");
+  C.touchStreak(s, "2026-12-12");
+  assert.equal(s.streak, 6);
+  assert.equal(s.freezes, 0);
+  const t = C.defaultState();
+  t.streak = 5; t.lastActive = "2026-12-10"; t.freezes = 1;
+  C.rolloverDay(t, "2026-12-13");
+  assert.equal(t.streak, 0, "two missed days exceed one freeze");
+  const u = C.defaultState();
+  u.streak = 6; u.lastActive = "2026-12-10"; u.freezes = 0;
+  C.touchStreak(u, "2026-12-11");
+  assert.equal(u.streak, 7);
+  assert.equal(u.freezes, 1, "7-day streak earns a freeze");
+  u.streak = 13; u.freezes = 2; u.lastActive = "2026-12-11";
+  C.touchStreak(u, "2026-12-12");
+  assert.equal(u.freezes, 2, "capped at 2");
+  const v = C.defaultState();
+  v.streak = 0; v.lastActive = "2026-12-01"; v.freezes = 2;
+  C.touchStreak(v, "2026-12-03");
+  assert.equal(v.streak, 1, "no streak to protect");
+});
+
+test("migrateState validates lessons, drills and freezes", () => {
+  const q = { q: "Soru?", options: ["a", "b", "c", "d", "e"], answer: 2, explain: "x" };
+  const s = C.migrateState({
+    freezes: 9,
+    lessons: { "k1": { t: "anlatım", d: "2026-12-01" }, bad: { t: "" }, worse: 5 },
+    drills: { k1: { qs: [q, { q: "x", options: ["a"], answer: 0 }, { ...q, answer: 7 }], d: "2026-12-01", done: true, best: 4 }, k2: { qs: [] } }
+  });
+  assert.equal(s.freezes, 2);
+  assert.deepEqual(Object.keys(s.lessons), ["k1"]);
+  assert.deepEqual(Object.keys(s.drills), ["k1"]);
+  assert.equal(s.drills.k1.qs.length, 1);
+  assert.equal(s.drills.k1.done, true);
+  assert.equal(C.migrateState(null).freezes, 0);
+});
+
+test("drill quest and drill badges", () => {
+  const s = C.defaultState();
+  s.totals.drills = 5; s.totals.perfect = 1;
+  const fresh = C.evaluateBadges(s, "2026-12-19");
+  assert.ok(fresh.includes("drills_5") && fresh.includes("drill_perfect"));
+  assert.ok(C.QUEST_POOL.some((q) => q.id === "drill"));
+});

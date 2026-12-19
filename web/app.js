@@ -63,7 +63,12 @@
     if (activeTab === "plan") renderPlan();
   }
 
-  function activity() { C.rolloverDay(state, today()); C.touchStreak(state, today()); }
+  function activity() {
+    var before = state.freezes || 0;
+    C.rolloverDay(state, today()); C.touchStreak(state, today());
+    if (state.freezeUsed) { toast("Seri koruması devreye girdi: " + state.freezeUsed + " kaçan gün kurtarıldı 🧊"); state.freezeUsed = 0; }
+    else if ((state.freezes || 0) > before) toast("Yeni seri koruması kazandın 🧊 (kaçırdığın bir günü kurtarır)");
+  }
 
   function addXP(n) {
     var before = C.levelInfo(state.xp).level;
@@ -215,7 +220,7 @@
 
   function renderFocusStats() {
     $("statMins").textContent = state.minsToday;
-    $("statStreak").textContent = state.streak;
+    $("statStreak").textContent = state.streak + (state.freezes ? " 🧊" + state.freezes : "");
     $("statXP").textContent = state.xp;
     var pct = Math.min(100, Math.round((state.minsToday / state.dailyGoal) * 100));
     $("goalFill").style.width = pct + "%";
@@ -509,6 +514,36 @@
     } catch (e) { return []; }
   }
 
+  var CONSENT_TEXT = "AI Koç, yazdığın metni ve eklediğin görseli yanıt üretmek için Google Gemini'ye gönderir. Sarmalix bunları saklamaz, ancak ücretsiz Gemini katmanında Google içerikleri ürünlerini geliştirmek için kullanabilir. Bu yüzden kişisel veya hassas bilgi yazma. Devam edilsin mi?";
+  function ensureConsent() {
+    if (state.aiConsent) return true;
+    if (!window.confirm(CONSENT_TEXT)) return false;
+    state.aiConsent = true; persist(); return true;
+  }
+
+  /** One AI request outside the chat (topic lessons, tests, cards). Resolves with the Worker's JSON; throws Error with a user-facing message. */
+  async function aiCall(body) {
+    var url = effectiveUrl();
+    if (!url) throw new Error("AI hizmeti bu sürümde henüz bağlı değil. Ayarlar → Gelişmiş bölümünden Worker adresini girebilirsin.");
+    if (!validWorkerUrl(url)) throw new Error("Worker adresi https:// ile başlamalı.");
+    if (navigator.onLine === false) throw new Error("İnternet bağlantısı yok. Bağlanınca tekrar dene.");
+    var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 45000);
+    var headers = { "Content-Type": "application/json", "X-Sarmalix-Device": state.deviceId };
+    if (state.appToken) headers["X-Sarmalix-Token"] = state.appToken;
+    if (state.geminiKey) headers["X-Sarmalix-Gemini-Key"] = state.geminiKey;
+    try {
+      var res = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: controller.signal });
+      var data = await res.json().catch(function () { return {}; });
+      if (data && data.quota) { state.quota = { limit: data.quota.limit, remaining: data.quota.remaining, day: today() }; persist(); renderQuota(); }
+      if (!res.ok) throw new Error(data.error || "Sunucu hatası (" + res.status + ")");
+      return data;
+    } catch (err) {
+      if (err && err.name === "AbortError") throw new Error("İstek zaman aşımına uğradı. Tekrar dene.");
+      if (err instanceof TypeError) throw new Error("Sunucuya ulaşılamadı. Worker adresini ve bağlantını kontrol et.");
+      throw err;
+    } finally { clearTimeout(timeout); }
+  }
+
   async function runAI() {
     if (ai.busy) return;
     var mode = $("aiMode").value, prompt = $("aiPrompt").value.trim();
@@ -519,8 +554,7 @@
     if (navigator.onLine === false) { ai.log.push({ who: "err", text: "İnternet bağlantısı yok. Bağlanınca tekrar dene." }); renderLog(); return; }
 
     if (!state.aiConsent) {
-      if (!window.confirm("AI Koç, yazdığın metni ve eklediğin görseli yanıt üretmek için Google Gemini'ye gönderir. Sarmalix bunları saklamaz, ancak ücretsiz Gemini katmanında Google içerikleri ürünlerini geliştirmek için kullanabilir. Bu yüzden kişisel veya hassas bilgi yazma. Devam edilsin mi?")) return;
-      state.aiConsent = true; persist();
+      if (!ensureConsent()) return;
     }
     if (ai.histMode !== mode) { ai.history = []; ai.histMode = mode; }
     var useHistory = mode === "qa" || mode === "roleplay";
@@ -657,7 +691,8 @@
 
   function topicButton(t) {
     var st = state.topics[t.key] ? state.topics[t.key].s : 0, ico = st === 2 ? "✅" : st === 1 ? "🟡" : "⚪", name = st === 2 ? "tamam" : st === 1 ? "çalışılıyor" : "başlanmadı";
-    return '<button class="topic-row s' + st + '" data-action="topic-cycle" data-key="' + esc(t.key) + '" aria-label="' + esc(t.topic) + ": " + name + '"><span class="st" aria-hidden="true">' + ico + "</span><span>" + esc(t.topic) + "</span></button>";
+    return '<div class="topic-row s' + st + '"><button class="st-btn" data-action="topic-cycle" data-key="' + esc(t.key) + '" aria-label="' + esc(t.topic) + ": " + name + ' (değiştir)"><span aria-hidden="true">' + ico + '</span></button>' +
+      '<button class="name-btn" data-action="topic-open" data-key="' + esc(t.key) + '">' + esc(t.topic) + '</button><span class="go" aria-hidden="true">✨</span></div>';
   }
 
   function dayLabel(key, idx) {
@@ -725,6 +760,173 @@
     if (next === 0) delete state.topics[key]; else state.topics[key] = { s: next, d: today() };
     if (next === 2) { activity(); toast("Konu tamamlandı ✅"); N.vibrate("LIGHT"); }
     persist();
+  }
+
+  /* ---------- Topic center: AI lesson, AI test, ask the coach ---------- */
+  var td = { key: "", subject: "", topic: "", view: "lesson", busy: false, error: "", drill: null };
+
+  function findTopic(key) { return examTopics().filter(function (t) { return t.key === key; })[0]; }
+  function topicPrompt() { return "Sınav: " + state.defaultExam + ". Ders: " + td.subject + ". Konu: " + td.topic + "."; }
+
+  function openTopic(key) {
+    var t = findTopic(key); if (!t) return;
+    td = { key: key, subject: t.subject, topic: t.topic, view: "lesson", busy: false, error: "", drill: null };
+    var dlg = $("topicDlg");
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    renderTopicDlg();
+  }
+
+  function renderTopicDlg() {
+    $("tdTitle").textContent = td.topic;
+    $("tdSub").textContent = state.defaultExam + " · " + td.subject;
+    var st = state.topics[td.key] ? state.topics[td.key].s : 0;
+    $("tdStatus").textContent = (st === 2 ? "✅ Tamam" : st === 1 ? "🟡 Çalışılıyor" : "⚪ Başlanmadı") + " · değiştir";
+    document.querySelectorAll('#topicDlg [data-action="td-view"]').forEach(function (b) { b.classList.toggle("active", b.dataset.v === td.view); });
+    var html = "";
+    if (td.error) html += '<div class="ai-output" role="alert">⚠️ ' + esc(td.error) + "</div>";
+    if (td.busy) html += '<p class="sub">Hazırlanıyor… (birkaç saniye sürebilir)</p>';
+    else html += td.view === "lesson" ? lessonHtml() : drillHtml();
+    $("tdBody").innerHTML = html;
+  }
+
+  function lessonHtml() {
+    var L = state.lessons[td.key];
+    if (!L) return '<p class="sub">Bu konu için sınav odaklı kısa bir anlatım, çözümlü örnek ve hızlı tekrar listesi hazırlanır. Bir kez oluşturulunca cihazında saklanır, çevrimdışı da okursun.</p><button class="block" data-action="td-lesson-gen">📖 Konu anlatımını oluştur</button>';
+    return '<div class="ai-output">' + renderMarkdown(L.t) + '</div><p class="sub" style="margin:6px 0;">Oluşturulma: ' + esc(L.d) + '</p>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;"><button class="secondary" data-action="td-cards">🃏 Kartlara çevir</button><button class="secondary" data-action="td-lesson-gen">🔄 Yenile</button></div>';
+  }
+
+  function drillHtml() {
+    var d = td.drill, D0 = state.drills[td.key];
+    if (d) {
+      var qs = D0.qs;
+      if (d.i >= qs.length) {
+        var n = qs.length;
+        return '<div class="drill-score">' + d.score + "/" + n + "</div><p class=\"sub\" style=\"text-align:center;\">" +
+          (d.score === n ? "Hatasız! 🎯" : d.score >= n - 1 ? "Çok iyi! 💪" : d.score >= n / 2 ? "İyi gidiyorsun, yanlışları tekrar et." : "Bu konuya biraz daha çalışmalısın.") +
+          (d.fresh ? " +" + (d.score * 4 + 10) + " XP." : " (Tekrar: XP yok)") + (d.wrong.length ? " " + d.wrong.length + " yanlış Yanlış Defteri'ne eklendi." : "") + '</p>' +
+          '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center;"><button data-action="td-drill-gen">🧪 Yeni test üret</button><button class="secondary" data-action="td-drill-start">Aynı testi tekrar çöz</button></div>';
+      }
+      var q = qs[d.i], out = '<p class="sub" style="margin:0;">Soru ' + (d.i + 1) + "/" + qs.length + '</p><div class="drill-q">' + esc(q.q) + "</div>";
+      out += q.options.map(function (o, k) {
+        var cls = "drill-opt";
+        if (d.picked !== null) { if (k === q.answer) cls += " right"; else if (k === d.picked) cls += " wrong"; }
+        return '<button class="' + cls + '" data-action="drill-pick" data-i="' + k + '"' + (d.picked !== null ? " disabled" : "") + '><b>' + "ABCDE"[k] + ")</b><span>" + esc(o) + "</span></button>";
+      }).join("");
+      if (d.picked !== null) {
+        out += '<div class="drill-explain">' + (d.picked === q.answer ? "✅ Doğru. " : "❌ Doğru cevap " + "ABCDE"[q.answer] + ". ") + esc(q.explain || "") + "</div>" +
+          '<button class="block" data-action="drill-next">' + (d.i + 1 >= qs.length ? "Sonucu gör" : "Sonraki soru") + "</button>";
+      }
+      return out;
+    }
+    if (D0) {
+      return '<p class="sub">Son test: ' + D0.qs.length + " soru · " + esc(D0.d) + (D0.done ? " · en iyi " + D0.best + "/" + D0.qs.length : "") + '</p><div class="row" style="gap:8px;flex-wrap:wrap;">' +
+        '<button data-action="td-drill-start">' + (D0.done ? "Aynı testi tekrar çöz (XP yok)" : "Teste başla") + '</button><button class="secondary" data-action="td-drill-gen">🧪 Yeni test üret</button></div>';
+    }
+    return '<p class="sub">Bu konudan ÖSYM tarzı 5 çoktan seçmeli soru üretilir. Her soruda açıklamayı görürsün, yanlışların Yanlış Defteri\'ne eklenir. İlk bitirişte XP ve günlük görev ilerlemesi kazanırsın.</p><button class="block" data-action="td-drill-gen">🧪 5 soruluk test üret</button>';
+  }
+
+  async function topicAI(body, onOk) {
+    if (td.busy) return;
+    if (!ensureConsent()) return;
+    var key = td.key;
+    td.busy = true; td.error = ""; renderTopicDlg();
+    try { var data = await aiCall(body); if (td.key === key) onOk(data); }
+    catch (err) { if (td.key === key) td.error = (err && err.message) || "Bilinmeyen hata"; }
+    finally { td.busy = false; if ($("topicDlg").open) renderTopicDlg(); }
+  }
+
+  function genLesson() {
+    topicAI({ mode: "lesson", prompt: topicPrompt(), exam: state.defaultExam }, function (data) {
+      var text = String(data.reply || "").trim();
+      if (!text) { td.error = "Boş yanıt döndü, tekrar dene."; return; }
+      state.lessons[td.key] = { t: text.slice(0, 6000), d: today() };
+      var keys = Object.keys(state.lessons);
+      if (keys.length > 60) keys.sort(function (a, b) { return state.lessons[a].d < state.lessons[b].d ? -1 : 1; }).slice(0, keys.length - 60).forEach(function (k) { delete state.lessons[k]; });
+      activity(); addXP(3); persist();
+    });
+  }
+
+  function genDrill() {
+    topicAI({ mode: "drill", prompt: topicPrompt() + " 5 soru üret.", exam: state.defaultExam }, function (data) {
+      var qs = C.cleanQuestions(Array.isArray(data.questions) ? data.questions : []);
+      if (!qs.length) { td.error = "Sorular üretilemedi, tekrar dene."; return; }
+      state.drills[td.key] = { qs: qs, d: today(), done: false, best: 0 };
+      var keys = Object.keys(state.drills);
+      if (keys.length > 30) keys.sort(function (a, b) { return state.drills[a].d < state.drills[b].d ? -1 : 1; }).slice(0, keys.length - 30).forEach(function (k) { delete state.drills[k]; });
+      persist(); startDrill();
+    });
+  }
+
+  function startDrill() {
+    var D0 = state.drills[td.key]; if (!D0) return;
+    td.view = "drill";
+    td.drill = { i: 0, picked: null, score: 0, wrong: [], fresh: !D0.done };
+    renderTopicDlg();
+  }
+
+  function drillPick(k) {
+    var d = td.drill, D0 = state.drills[td.key];
+    if (!d || d.picked !== null || !D0 || !D0.qs[d.i]) return;
+    d.picked = k;
+    if (k === D0.qs[d.i].answer) { d.score++; N.vibrate("LIGHT"); } else d.wrong.push(d.i);
+    renderTopicDlg();
+  }
+
+  function drillNext() {
+    var d = td.drill, D0 = state.drills[td.key];
+    if (!d || d.picked === null) return;
+    d.i++; d.picked = null;
+    if (d.i >= D0.qs.length) finishDrill();
+    renderTopicDlg();
+  }
+
+  function finishDrill() {
+    var d = td.drill, D0 = state.drills[td.key], n = D0.qs.length;
+    d.wrong.forEach(function (idx) {
+      var q = D0.qs[idx], text = q.q + "\n" + q.options.map(function (o, k) { return "ABCDE"[k] + ") " + o; }).join("\n");
+      if (state.mistakes.some(function (m) { return m.text === text; })) return;
+      state.mistakes.push({ id: "x" + Date.now().toString(36) + idx, exam: state.defaultExam, subject: td.subject, topic: td.topic, text: text.slice(0, 600),
+        answer: ("Doğru: " + "ABCDE"[q.answer] + ") " + q.options[q.answer] + (q.explain ? " — " + q.explain : "")).slice(0, 300), note: "", created: today(), carded: false });
+    });
+    if (state.mistakes.length > 500) state.mistakes.splice(0, state.mistakes.length - 500);
+    activity();
+    if (d.fresh) {
+      addXP(d.score * 4 + 10); bumpTotal("drills"); bumpDaily("drill");
+      if (d.score === n) bumpTotal("perfect");
+    }
+    D0.done = true; D0.best = Math.max(D0.best || 0, d.score);
+    persist();
+  }
+
+  function cardsFromLesson() {
+    var L = state.lessons[td.key]; if (!L) return;
+    topicAI({ mode: "flashcards", prompt: topicPrompt() + "\n" + L.t.slice(0, 3000), exam: state.defaultExam }, function (data) {
+      var cards = Array.isArray(data.cards) && data.cards.length ? data.cards : parseCards(String(data.reply || ""));
+      var n = 0;
+      cards.forEach(function (c) {
+        if (c && c.front && c.back && !hasCard(c.front)) { state.cards.unshift(C.newCard(String(c.front), String(c.back), today(), "konu")); n++; }
+      });
+      if (n) { activity(); addXP(10); persist(); renderCards(); }
+      toast(n ? n + " kart destene eklendi." : "Bu kartlar zaten destede.");
+    });
+  }
+
+  function askAboutTopic() {
+    var pre = "Konu: " + td.subject + " / " + td.topic + " (" + state.defaultExam + ")\nSorum: ";
+    $("topicDlg").close();
+    goto("ai");
+    $("aiMode").value = "qa"; $("aiMode").dispatchEvent(new Event("change"));
+    $("aiPrompt").value = pre; $("aiPrompt").focus();
+  }
+
+  function reportTopicContent() {
+    var content = "";
+    if (td.view === "drill" && td.drill && state.drills[td.key] && state.drills[td.key].qs[td.drill.i]) content = JSON.stringify(state.drills[td.key].qs[td.drill.i]);
+    else if (td.view === "lesson" && state.lessons[td.key]) content = state.lessons[td.key].t;
+    if (!content) { toast("Bildirilecek AI içeriği yok."); return; }
+    ai.lastReply = content; ai.lastPrompt = topicPrompt(); ai.lastMode = td.view === "drill" ? "drill" : "lesson";
+    reportReply();
   }
 
   /* ---------- Exam: sub tabs, mock exams, mistake notebook ---------- */
@@ -1052,6 +1254,18 @@
       if (n) { activity(); addXP(n * 3); persist(); }
       renderReading(); toast(n ? n + " kelime eklendi." : "Hepsi zaten destede.");
     },
+    "topic-open": function (el) { openTopic(el.dataset.key); },
+    "topic-close": function () { $("topicDlg").close(); },
+    "td-status": function () { cycleTopic(td.key); renderTopicDlg(); },
+    "td-view": function (el) { td.view = el.dataset.v; td.error = ""; renderTopicDlg(); },
+    "td-lesson-gen": genLesson,
+    "td-drill-gen": genDrill,
+    "td-drill-start": startDrill,
+    "drill-pick": function (el) { drillPick(Number(el.dataset.i)); },
+    "drill-next": drillNext,
+    "td-cards": cardsFromLesson,
+    "td-ask": askAboutTopic,
+    "topic-report": reportTopicContent,
     "exam-sub": function (el) { examSub = el.dataset.sub; renderExamSub(); },
     "topic-cycle": function (el) { cycleTopic(el.dataset.key); },
     "mock-save": saveMock,

@@ -14,6 +14,8 @@ const samples = {
   summary: "Fotosentez, bitkilerin ışık enerjisini kimyasal enerjiye çevirdiği süreçtir. Klorofil ışığı emer; CO2 ve su glikoza dönüşür.",
   flashcards: "mitigate: hafifletmek; ubiquitous: her yerde bulunan; corroborate: doğrulamak", viva: "Mitokondri hücrenin enerji santralidir, ATP üretir.",
   planner: "KPSS'ye 60 gün var, günde 3 saatim var, matematikte zayıfım.",
+  lesson: "Sınav: KPSS. Ders: Matematik. Konu: Oran-orantı.",
+  drill: "Sınav: KPSS. Ders: Türkçe. Konu: Paragraf. 5 soru üret.",
 };
 let bad = 0, n = 0;
 for (const mode of Object.keys(MODES)) {
@@ -24,6 +26,7 @@ for (const mode of Object.keys(MODES)) {
   const okk = res.status === 200 && j.reply;
   if (!okk) bad++;
   console.log(`${okk ? "OK  " : "HATA"} ${mode.padEnd(13)} ${res.status} ${String(Date.now() - t0).padStart(5)}ms ${j.model || ""} ${okk ? j.reply.replace(/\s+/g, " ").slice(0, 70) : j.error}`);
+  if (mode === "drill" && okk) console.log("     questions:", Array.isArray(j.questions) ? j.questions.length + " valid" : "none parsed");
   if (mode === "flashcards" && okk) console.log("     cards:", Array.isArray(j.cards) ? j.cards.length + " cards" : "JSON could not be parsed (client fallback applies)");
 }
 console.log(bad ? `\n${bad} mode(s) failed.` : "\nAll modes work.");

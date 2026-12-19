@@ -397,6 +397,21 @@
     <button id="nav-settings" role="tab" aria-selected="false" data-action="goto" data-tab="settings"><span class="ico" aria-hidden="true">⚙️</span>Ayarlar</button>
   </nav>
 
+  <dialog id="topicDlg" class="topic-dlg" aria-labelledby="tdTitle">
+    <div class="row between" style="align-items:flex-start;">
+      <div><h2 id="tdTitle" style="margin:0;"></h2><p class="sub" id="tdSub" style="margin:2px 0 0;"></p></div>
+      <button class="secondary" data-action="topic-close" aria-label="Kapat">✕</button>
+    </div>
+    <div class="row" style="margin:10px 0;"><button class="secondary" id="tdStatus" data-action="td-status"></button></div>
+    <div class="chips" role="tablist" aria-label="Konu merkezi">
+      <button class="chip active" data-action="td-view" data-v="lesson">📖 Anlatım</button>
+      <button class="chip" data-action="td-view" data-v="drill">🧪 Test Çöz</button>
+      <button class="chip" data-action="td-ask">💬 Sor</button>
+    </div>
+    <div id="tdBody" class="td-body" aria-live="polite"></div>
+    <p class="sub" style="margin:10px 0 0;font-size:11.5px;">AI hata yapabilir; emin olmadığın bilgiyi kaynağından doğrula. <button class="link-btn" style="min-height:28px;padding:2px 8px;font-size:11.5px;" data-action="topic-report">Hatalı mı? Bildir</button></p>
+  </dialog>
+
   <dialog id="onboard" aria-labelledby="onTitle">
     <h2 id="onTitle">Sarmalix'e hoş geldin 👋</h2>
     <p class="sub">Hedefini seç, sana göre geri sayım ve günlük çalışma hedefi kuralım. Sonradan Ayarlar'dan değiştirebilirsin.</p>

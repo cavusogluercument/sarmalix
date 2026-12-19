@@ -103,8 +103,12 @@
   function touchStreak(state, today) {
     var t = today || todayKey();
     if (state.lastActive === t) return state;
-    if (state.lastActive && daysBetween(state.lastActive, t) === 1) state.streak = (state.streak || 0) + 1;
-    else state.streak = 1;
+    var gap = state.lastActive ? daysBetween(state.lastActive, t) : 0, missed = gap - 1;
+    if (gap === 1) state.streak = (state.streak || 0) + 1;
+    else if (gap > 1 && missed <= (state.freezes || 0) && (state.streak || 0) > 0) {
+      state.freezes -= missed; state.freezeUsed = missed; state.streak += 1; // streak freeze covers the missed days
+    } else state.streak = 1;
+    if (state.streak > 1 && state.streak % 7 === 0 && state.lastActive !== t) state.freezes = Math.min(2, (state.freezes || 0) + 1);
     state.longestStreak = Math.max(state.longestStreak || 0, state.streak);
     state.lastActive = t;
     state.minsToday = 0;
@@ -116,7 +120,7 @@
   function rolloverDay(state, today) {
     var t = today || todayKey();
     if (state.studyDay !== t) { state.minsToday = 0; state.studyDay = t; state.reviewsToday = 0; state.daily = {}; state.questsDone = {}; }
-    if (state.lastActive && daysBetween(state.lastActive, t) > 1) state.streak = 0;
+    if (state.lastActive && daysBetween(state.lastActive, t) - 1 > (state.freezes || 0)) state.streak = 0;
     return state;
   }
 
@@ -158,7 +162,8 @@
       v: STATE_VERSION, workerUrl: "", appToken: "", defaultExam: "KPSS", examDate: "", theme: "dark",
       dailyGoal: 60, minsToday: 0, studyDay: "", lastActive: "", streak: 0, longestStreak: 0, xp: 0, reviewsToday: 0,
       onboarded: false, deviceId: "", geminiKey: "", aiConsent: false, quota: null, reviewAskedAt: "", optic: {}, opticKey: {}, subjectMins: {}, history: {}, cards: [], aiHistory: [],
-      topics: {}, mistakes: [], mocks: [], badges: {}, totals: {}, daily: {}, questsDone: {}
+      topics: {}, mistakes: [], mocks: [], badges: {}, totals: {}, daily: {}, questsDone: {},
+      lessons: {}, drills: {}, freezes: 0, freezeUsed: 0
     };
   }
 
@@ -244,7 +249,37 @@
       Object.keys(s.questsDone).slice(0, 20).forEach(function (k) { if (s.questsDone[k] === true) qd[k] = true; });
     }
     s.questsDone = qd;
+    s.freezes = numIn(s.freezes, 0, 2);
+    var lessons = {};
+    if (s.lessons && typeof s.lessons === "object" && !Array.isArray(s.lessons)) {
+      Object.keys(s.lessons).slice(0, 60).forEach(function (k) {
+        var v = s.lessons[k], text = v && cleanStr(v.t, 6000);
+        if (text) lessons[k] = { t: text, d: cleanDate(v.d) || todayKey() };
+      });
+    }
+    s.lessons = lessons;
+    var drills = {};
+    if (s.drills && typeof s.drills === "object" && !Array.isArray(s.drills)) {
+      Object.keys(s.drills).slice(0, 30).forEach(function (k) {
+        var v = s.drills[k], qs = v && Array.isArray(v.qs) ? cleanQuestions(v.qs) : [];
+        if (qs.length) drills[k] = { qs: qs, d: cleanDate(v.d) || todayKey(), done: v.done === true, best: numIn(v.best, 0, 10) };
+      });
+    }
+    s.drills = drills;
     return s;
+  }
+
+  /** Keeps only well-formed multiple-choice questions: 5 string options, answer index 0-4. */
+  function cleanQuestions(list) {
+    var out = [];
+    list.slice(0, 10).forEach(function (q) {
+      if (!q || typeof q.q !== "string" || !q.q.trim() || !Array.isArray(q.options) || q.options.length !== 5) return;
+      var options = q.options.map(function (o) { return cleanStr(o, 300); });
+      var ans = Number(q.answer);
+      if (options.some(function (o) { return !o; }) || !(ans >= 0 && ans <= 4) || ans % 1) return;
+      out.push({ q: cleanStr(q.q, 1200), options: options, answer: ans, explain: cleanStr(q.explain, 600) });
+    });
+    return out;
   }
 
   /** Net score of mock-exam parts: correct minus wrong/penalty (penalty 0 = no negative marking). */
@@ -351,7 +386,8 @@
     { id: "match", goal: 1, xp: 20, stat: "daily.match" },
     { id: "topic", goal: 1, xp: 25, stat: "daily.topic" },
     { id: "optic", goal: 1, xp: 15, stat: "daily.optic" },
-    { id: "mistake", goal: 1, xp: 15, stat: "daily.mistake" }
+    { id: "mistake", goal: 1, xp: 15, stat: "daily.mistake" },
+    { id: "drill", goal: 1, xp: 30, stat: "daily.drill" }
   ];
   var ALL_QUESTS_BONUS = 40;
 
@@ -408,6 +444,8 @@
     mistakes_10: function (s) { return (s.mistakes || []).length >= 10; },
     level_5: function (s) { return levelInfo(s.xp).level >= 5; },
     level_10: function (s) { return levelInfo(s.xp).level >= 10; },
+    drills_5: function (s) { return total(s, "drills") >= 5; },
+    drill_perfect: function (s) { return total(s, "perfect") >= 1; },
     perfect_day: function (s) { return !!(s.questsDone && s.questsDone.all); }
   };
   var BADGE_IDS = Object.keys(BADGE_TESTS);
@@ -451,7 +489,7 @@
     rolloverDay: rolloverDay, levelInfo: levelInfo, gradeShadow: gradeShadow, scoreOptic: scoreOptic,
     defaultState: defaultState, migrateState: migrateState,
     mockNet: mockNet, mockSummary: mockSummary, mistakeStats: mistakeStats, weakTopicKeys: weakTopicKeys,
-    syllabusProgress: syllabusProgress, buildPlan: buildPlan, questsForDay: questsForDay, questStatus: questStatus,
+    syllabusProgress: syllabusProgress, cleanQuestions: cleanQuestions, buildPlan: buildPlan, questsForDay: questsForDay, questStatus: questStatus,
     claimQuests: claimQuests, evaluateBadges: evaluateBadges, BADGE_IDS: BADGE_IDS, QUEST_POOL: QUEST_POOL,
     ALL_QUESTS_BONUS: ALL_QUESTS_BONUS, heatmap: heatmap, heatLevel: heatLevel
   };

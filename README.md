@@ -4,12 +4,14 @@
 
 ## Features
 - **Plan:** syllabus checklists for YKS, KPSS, YDS and ALES with per-subject progress, and an automatic 7-day plan that adapts to your exam date and daily goal (started and weak topics first).
+- **Topic center (AI):** tap a topic for an exam-focused lesson (saved offline), a 5-question multiple-choice test with explanations (wrong answers go to the mistake notebook), flashcards generated from the lesson, or a question for the coach.
+- **Streak freeze:** every 7-day streak earns a freeze (max 2) that covers a missed day.
 - **Exam tab:** digital optical sheet, **mock-exam log** (net score trend, best/average, timed exam countdown) and a **mistake notebook** that can turn wrong answers into SM-2 cards.
 - **Motivation:** 3 daily quests, 17 badges, a 12-week study heatmap, levels and streaks.
 - **Focus timer:** keeps accurate time even in the background and notifies you when it ends; daily goal, 7-day chart, per-subject totals, streaks and a level system.
 - **Real SM-2 flashcards:** due-date based spaced repetition, a "due today" queue, next-interval preview, deck search and deletion.
 - **Language studio:** shadowing (listen, slow playback, speak and get scored), 5-pair word-matching rounds, reading passages whose words can be added to your deck with a tap.
-- **AI coach (10 modes, free daily allowance, report a reply):** Q&A, English role-play, pronunciation, YDS-style exam prep, question generation, mistake analysis, summary from a photo, flashcard generation, viva practice, weekly planner.
+- **AI coach (10 chat modes plus topic lessons and tests, free daily allowance, report a reply):** Q&A, English role-play, pronunciation, YDS-style exam prep, question generation, mistake analysis, summary from a photo, flashcard generation, viva practice, weekly planner.
 - **3 card packs (100 words/phrases), streak sharing, in-app review prompt (at the right moment), daily reminder, 3 themes, JSON backup, offline support.**
 
 > The app UI and its AI coach are in Turkish.

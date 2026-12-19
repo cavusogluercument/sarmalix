@@ -2,7 +2,7 @@
 window.SarmalixContent = {
   QUEST_LABELS: {
     mins: "25 dakika odaklan", cards: "10 kart tekrar et", shadow: "1 gölgeleme cümlesi söyle", match: "1 kelime eşleştirme turu bitir",
-    topic: "1 konuyu tamamla", optic: "1 optik formu hesapla", mistake: "Yanlış defterine 1 soru ekle"
+    topic: "1 konuyu tamamla", optic: "1 optik formu hesapla", mistake: "Yanlış defterine 1 soru ekle", drill: "1 konu testi çöz (AI)"
   },
   BADGES: {
     first_focus: { icon: "⏱️", title: "İlk Adım", desc: "İlk odak dakikası" },
@@ -21,6 +21,8 @@ window.SarmalixContent = {
     mistakes_10: { icon: "📒", title: "Hatalardan Öğren", desc: "Deftere 10 yanlış ekle" },
     level_5: { icon: "⭐", title: "Seviye 5", desc: "5. seviyeye ulaş" },
     level_10: { icon: "🌟", title: "Seviye 10", desc: "10. seviyeye ulaş" },
+    drills_5: { icon: "🧪", title: "Test Ustası", desc: "5 konu testi bitir" },
+    drill_perfect: { icon: "🎯", title: "Tam İsabet", desc: "Bir testi hatasız bitir" },
     perfect_day: { icon: "💯", title: "Kusursuz Gün", desc: "Günün tüm görevleri" }
   },
   SUBJECTS: ["TYT", "AYT Mat-Fizik", "AYT Kimya", "AYT Biyoloji", "KPSS", "YDS / ALES", "Dil", "Diğer"],
