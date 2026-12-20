@@ -33,9 +33,9 @@ Sarmalix combines exam planning, focused study sessions, spaced repetition, lang
 
 Explore the actual Sarmalix interface, including populated study and exam workflows.
 
-- **[Mobile UI gallery — 27 screenshots](store/screenshots/mobile-preview/README.md)** — real app web client rendered at phone size, with example study records and offline simulated AI responses.
+- **[Mobile UI gallery — 28 screenshots](store/screenshots/mobile-preview/README.md)** — real app web client rendered at phone size, with example study records and offline simulated AI responses.
 - **[Native Android gallery — 11 screenshots](store/screenshots/android-api36/README.md)** — actual Android 16 emulator captures from the APK, with run provenance and verification notes.
-- **Tablet UI galleries — 20 screenshots:** [7-inch portrait](store/screenshots/tablet-7/README.md) and [10-inch landscape](store/screenshots/tablet-10/README.md). Actual browser captures of the adaptive app UI; not native emulator captures.
+- **Tablet UI galleries — 22 screenshots:** [7-inch portrait](store/screenshots/tablet-7/README.md) and [10-inch landscape](store/screenshots/tablet-10/README.md). Actual browser captures of the adaptive app UI; not native emulator captures.
 
 | Tablet — focus workspace | Tablet — study plan |
 | --- | --- |
@@ -115,6 +115,8 @@ On Windows PowerShell, run `npm run android:prepare` from the repository root, t
 
 ## Privacy by design
 
+- A Turkish privacy policy is embedded in the app and readable offline from Settings → Support. The [Turkish source](PRIVACY_TR.md) and [English source](PRIVACY.md) generate the bilingual public page and the embedded policy via `python3 scripts/make_privacy_page.py`.
+
 - No account, ads, contact list, location or SMS access.
 - Android automatic backup is disabled and extraction rules exclude app data; explicit JSON backups are available without connection credentials or AI consent.
 - AI requests require user consent, which can be withdrawn in Settings. Replacing the Worker URL requires renewed consent.
@@ -169,7 +171,7 @@ Before publishing, complete the privacy disclosures, Data safety form, content-r
 
 ## Documentation
 
-- [Privacy policy](PRIVACY.md)
+- [Privacy policy (English)](PRIVACY.md) · [Gizlilik politikası (Türkçe)](PRIVACY_TR.md)
 - [Google Play release checklist](PLAY_CHECKLIST.md)
 - [Store listing copy](STORE_LISTING.md)
 - [Product roadmap](docs/ROADMAP.md)

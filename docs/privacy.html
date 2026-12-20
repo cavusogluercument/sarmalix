@@ -1,9 +1,26 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sarmalix Privacy Policy</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 16px;color:#111}
-h1{font-size:26px}li{margin:10px 0}@media(prefers-color-scheme:dark){body{background:#0b1020;color:#e8ecf8}a{color:#b2bdff}}</style></head>
-<body><h1>Sarmalix Privacy Policy</h1>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sarmalix Gizlilik Politikası / Privacy Policy</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:780px;margin:0 auto;padding:24px 16px;color:#111}
+h1{font-size:26px}li{margin:10px 0}nav{margin-bottom:18px}section+section{border-top:1px solid #888;padding-top:22px;margin-top:32px}
+@media(prefers-color-scheme:dark){body{background:#0b1020;color:#e8ecf8}a{color:#b2bdff}}</style></head>
+<body><nav aria-label="Language / Dil"><a href="#tr">Türkçe</a> · <a href="#en" lang="en">English</a></nav>
+<section id="tr" lang="tr"><h1>Sarmalix Gizlilik Politikası</h1>
+<p>Son güncelleme: 20 Aralık 2026 (v2.2.1)</p>
+<ul>
+<li><strong>Hesap gerekmez.</strong> Sarmalix kayıt olmanı veya giriş yapmanı istemez.</li>
+<li><strong>Cihazdaki çalışma verileri.</strong> Kartlar, sınav sonuçları, XP, konu anlatımları, ayarlar ve çalışma geçmişi uygulamanın yerel depolamasında saklanır. Android uygulaması otomatik yedeklemeyi devre dışı bırakır ve bulut yedeklemesi ile cihazlar arası aktarım için hariç tutma kuralları tanımlar; cihaz ve işletim sistemi davranışı farklılık gösterebilir. İsteğe bağlı JSON çalışma yedeği dışa/içe aktarılabilir. Kişisel çalışma notları içerebilir; dosyayı gizli tut. Bağlantı adreslerini, erişim anahtarlarını, Gemini anahtarını, cihaz kimliğini ve AI onayını içermez.</li>
+<li><strong>İsteğe bağlı AI özellikleri.</strong> Onayınla AI Koç ve konu oluşturma istekleri, gönderdiğin metni, eklediğin görseli ve ilgili sohbet bağlamını yapılandırılan Cloudflare Worker üzerinden Google Gemini&#x27;ye iletir. Özel Worker kendi işletmecisinin kontrolündedir; yalnızca güvendiğin bir adresi kullan. Sağlayıcının veriyi işleme ve saklama koşulları geçerli hizmet şartlarına ve yapılandırmaya bağlıdır. Ücretsiz katmandaki içerik sağlayıcının hizmetlerini iyileştirmek için kullanılabilir. Kişisel veya hassas bilgi gönderme. Ayarlar → Gizlilik bölümünden AI onayını geri çekebilirsin; geçici sohbet ve ekli görseller temizlenir, bekleyen istemci istekleri iptal edilir ve sonraki istekler yeniden onay gerektirir. Önceden gönderilen veriler geri alınamaz.</li>
+<li><strong>Kendi Gemini anahtarın.</strong> İsteğe bağlı anahtar ve erişim anahtarı cihazın yerel uygulama depolamasında saklanır (donanım destekli gizli anahtar kasası değildir) ve dışa aktarılan yedeğe yazılmaz. Gemini anahtarı AI istekleriyle yapılandırılan Worker üzerinden Gemini&#x27;ye iletilir. Projedeki Worker uygulaması anahtarı kasten kaydetmez veya günlüğe yazmaz. Sağlayıcının kota ve ücretlendirme koşulları geçerlidir.</li>
+<li><strong>Kötüye kullanımın önlenmesi.</strong> Uygulama hesap, telefon numarası veya reklam kimliği olmayan rastgele bir cihaz kimliği üretir. AI istekleri kota uygulamak için bu kimliği içerir. Worker hız sınırlaması için istek IP bilgisini de kullanır; yapılandırılmış KV&#x27;deki kota kayıtları 48 saat sonra sona erer. Kimlik taşınabilir yedeğe eklenmez.</li>
+<li><strong>Kullanıcı içerik raporları.</strong> Bir AI içerik raporunu onaylarsan istem, yanıt ve isteğe bağlı not incelenmek üzere yapılandırılan Worker&#x27;a gönderilir. Projedeki Worker, raporu yalnızca REPORTS KV yapılandırılmışsa 90 günlük süreyle saklar. Rapor kaydına cihaz kimliği/IP eklemez veya rapor içeriğini günlüğe yazmaz. Barındırma altyapısı ve sağlayıcıların ayrı veri işleme koşulları olabilir. Başarısız veya yapılandırılmamış rapor hizmeti, raporu aldığını iddia etmek yerine hata döndürür.</li>
+<li><strong>Mikrofon ve görseller.</strong> Mikrofon yalnızca açıkça başlatılan sesli giriş veya telaffuz işlemi için istenir. Sarmalix ham sesi kaydetmez veya saklamaz; cihazın/tarayıcının konuşma tanıma hizmeti sesi kendi şartları kapsamında uzaktan işleyebilir. Görseller kullanıcı tarafından tek tek seçilir, fotoğraf arşivinden topluca alınmaz. Rehber, SMS, telefon, geniş depolama erişimi veya konum izni gerekmez.</li>
+<li><strong>Bildirimler.</strong> Odak oturumunun tamamlanması ve seçilen günlük hatırlatmalar için yerel bildirim izni istenir. Kesin olmayan alarmlar kullanılır; Android pil yönetimi nedeniyle gecikebilirler. Uygulamadaki geri sayım bağımsız olarak devam eder. Kesin alarm erişimi istenmez.</li>
+<li><strong>Verileri silme.</strong> Ayarlar → Tüm Veriyi Sil; cihazdaki çalışma kayıtlarını, ayarları, saklanan anahtarları ve geçici AI sohbetini kaldırır, sayaçları durdurur ve planlanan hatırlatmaları iptal etmeye çalışır. Dışa aktarılan dosyalar, daha önce iletilen AI istekleri veya gönderilmiş raporlar yerel sıfırlama ile silinmez; dışa aktarılan dosyaları ayrıca sil. Sıfırlamada yeni bir rastgele cihaz kimliği oluşturulur.</li>
+<li><strong>Analiz ve reklam yok.</strong> Projedeki uygulama analiz veya reklam SDK&#x27;sı içermez ve kullanıcının rehberine ya da konumuna erişmez. Uzak Worker adreslerine AI istekleri ve projedeki Worker-Gemini bağlantısı HTTPS kullanır; web istemcisi yerel HTTP adreslerine yalnızca geliştirme amacıyla izin verir. Cihazdaki depolama ve dışa aktarılan dosyalar kullanıcının kontrolündedir.</li>
+</ul>
+<p>İletişim: <a href="https://github.com/cavusogluercument/sarmalix/issues" target="_blank" rel="noopener noreferrer">GitHub Issues sayfası</a>. Herkese açık sorun bildirimlerinde API anahtarlarını veya kişisel çalışma kayıtlarını paylaşma.</p></section>
+<section id="en" lang="en"><h1>Sarmalix Privacy Policy</h1>
 <p>Last updated: 20 December 2026 (v2.2.1)</p>
 <ul>
 <li><strong>No account.</strong> Sarmalix does not ask you to register or log in.</li>
@@ -15,6 +32,7 @@ h1{font-size:26px}li{margin:10px 0}@media(prefers-color-scheme:dark){body{backgr
 <li><strong>Microphone and images.</strong> The microphone is requested only for an explicit voice-input or pronunciation action. Sarmalix does not record or persist raw audio; the device/browser speech-recognition service may process audio remotely under its own terms. Images are individually selected by the user and are not taken from the photo library in bulk. No contacts, SMS, phone, broad storage or location permission is needed.</li>
 <li><strong>Notifications.</strong> Local notifications are requested for focus-session completion and user-selected daily reminders. They use inexact alarms and may be delayed by Android battery management; the in-app countdown continues independently. No exact-alarm access is requested.</li>
 <li><strong>Deletion.</strong> Settings → Delete all data removes the app&#x27;s local study records, settings, stored keys and transient AI chat, stops timers and attempts to cancel scheduled reminders. Exported files, previously transmitted AI requests or submitted reports are not removed by a local reset; delete exported files separately. The app creates a fresh random device ID on reset.</li>
-<li><strong>No analytics or ads.</strong> The supplied app contains no analytics or advertising SDK and does not access the user&#x27;s contacts or location.</li>
+<li><strong>No analytics or ads.</strong> The supplied app contains no analytics or advertising SDK and does not access the user&#x27;s contacts or location. AI requests to remote Worker endpoints and the supplied Worker-to-Gemini connection use HTTPS; local HTTP endpoints are allowed by the web client only for development. Device storage and exported files remain under the user&#x27;s control.</li>
 </ul>
-<p>Contact: the <a href="https://github.com/cavusogluercument/sarmalix/issues">GitHub Issues page</a>. Do not post API keys or personal study records in public issues.</p></body></html>
+<p>Contact: the <a href="https://github.com/cavusogluercument/sarmalix/issues" target="_blank" rel="noopener noreferrer">GitHub Issues page</a>. Do not post API keys or personal study records in public issues.</p></section>
+</body></html>

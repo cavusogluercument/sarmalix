@@ -405,7 +405,7 @@
         </div>
         <h3>Destek</h3>
         <div class="row">
-          <a class="link-btn" id="privacyLink" href="https://cavusogluercument.github.io/sarmalix/privacy.html" target="_blank" rel="noopener">🔒 Gizlilik Politikası</a>
+          <button class="link-btn" id="privacyOpenBtn" data-action="privacy-open">🔒 Gizlilik Politikası</button>
           <a class="link-btn" id="feedbackLink" href="https://github.com/cavusogluercument/sarmalix/issues" target="_blank" rel="noopener">💬 Geri Bildirim / Hata</a>
         </div>
         <p class="sub" style="margin-top:10px;">Sarmalix <span id="appVersion"></span> • Çalışma kayıtların cihazında saklanır; AI istekleri ve raporlar isteğe bağlı olarak gönderilir.</p>
@@ -436,6 +436,36 @@
     </div>
     <div id="tdBody" class="td-body" aria-live="polite"></div>
     <p class="sub" style="margin:10px 0 0;font-size:11.5px;">AI hata yapabilir; emin olmadığın bilgiyi kaynağından doğrula. <button class="link-btn" style="min-height:28px;padding:2px 8px;font-size:11.5px;" data-action="topic-report">Hatalı mı? Bildir</button></p>
+  </dialog>
+
+  <dialog id="privacyDlg" class="privacy-dlg" aria-labelledby="privacyTitle">
+    <div class="row between privacy-heading">
+      <h2 id="privacyTitle">Gizlilik Politikası</h2>
+      <button class="secondary" id="privacyCloseBtn" data-action="privacy-close" aria-label="Gizlilik politikasını kapat">✕</button>
+    </div>
+    <p class="sub">Çevrimdışı okunabilir. Veri kullanımı, izinler ve silme seçenekleri.</p>
+    <div id="privacyPolicyBody" class="privacy-body" role="region" tabindex="0" aria-label="Gizlilik politikası metni">
+      <!-- PRIVACY_TR_BEGIN -->
+      <p>Son güncelleme: 20 Aralık 2026 (v2.2.1)</p>
+      <ul>
+      <li><strong>Hesap gerekmez.</strong> Sarmalix kayıt olmanı veya giriş yapmanı istemez.</li>
+      <li><strong>Cihazdaki çalışma verileri.</strong> Kartlar, sınav sonuçları, XP, konu anlatımları, ayarlar ve çalışma geçmişi uygulamanın yerel depolamasında saklanır. Android uygulaması otomatik yedeklemeyi devre dışı bırakır ve bulut yedeklemesi ile cihazlar arası aktarım için hariç tutma kuralları tanımlar; cihaz ve işletim sistemi davranışı farklılık gösterebilir. İsteğe bağlı JSON çalışma yedeği dışa/içe aktarılabilir. Kişisel çalışma notları içerebilir; dosyayı gizli tut. Bağlantı adreslerini, erişim anahtarlarını, Gemini anahtarını, cihaz kimliğini ve AI onayını içermez.</li>
+      <li><strong>İsteğe bağlı AI özellikleri.</strong> Onayınla AI Koç ve konu oluşturma istekleri, gönderdiğin metni, eklediğin görseli ve ilgili sohbet bağlamını yapılandırılan Cloudflare Worker üzerinden Google Gemini&#x27;ye iletir. Özel Worker kendi işletmecisinin kontrolündedir; yalnızca güvendiğin bir adresi kullan. Sağlayıcının veriyi işleme ve saklama koşulları geçerli hizmet şartlarına ve yapılandırmaya bağlıdır. Ücretsiz katmandaki içerik sağlayıcının hizmetlerini iyileştirmek için kullanılabilir. Kişisel veya hassas bilgi gönderme. Ayarlar → Gizlilik bölümünden AI onayını geri çekebilirsin; geçici sohbet ve ekli görseller temizlenir, bekleyen istemci istekleri iptal edilir ve sonraki istekler yeniden onay gerektirir. Önceden gönderilen veriler geri alınamaz.</li>
+      <li><strong>Kendi Gemini anahtarın.</strong> İsteğe bağlı anahtar ve erişim anahtarı cihazın yerel uygulama depolamasında saklanır (donanım destekli gizli anahtar kasası değildir) ve dışa aktarılan yedeğe yazılmaz. Gemini anahtarı AI istekleriyle yapılandırılan Worker üzerinden Gemini&#x27;ye iletilir. Projedeki Worker uygulaması anahtarı kasten kaydetmez veya günlüğe yazmaz. Sağlayıcının kota ve ücretlendirme koşulları geçerlidir.</li>
+      <li><strong>Kötüye kullanımın önlenmesi.</strong> Uygulama hesap, telefon numarası veya reklam kimliği olmayan rastgele bir cihaz kimliği üretir. AI istekleri kota uygulamak için bu kimliği içerir. Worker hız sınırlaması için istek IP bilgisini de kullanır; yapılandırılmış KV&#x27;deki kota kayıtları 48 saat sonra sona erer. Kimlik taşınabilir yedeğe eklenmez.</li>
+      <li><strong>Kullanıcı içerik raporları.</strong> Bir AI içerik raporunu onaylarsan istem, yanıt ve isteğe bağlı not incelenmek üzere yapılandırılan Worker&#x27;a gönderilir. Projedeki Worker, raporu yalnızca REPORTS KV yapılandırılmışsa 90 günlük süreyle saklar. Rapor kaydına cihaz kimliği/IP eklemez veya rapor içeriğini günlüğe yazmaz. Barındırma altyapısı ve sağlayıcıların ayrı veri işleme koşulları olabilir. Başarısız veya yapılandırılmamış rapor hizmeti, raporu aldığını iddia etmek yerine hata döndürür.</li>
+      <li><strong>Mikrofon ve görseller.</strong> Mikrofon yalnızca açıkça başlatılan sesli giriş veya telaffuz işlemi için istenir. Sarmalix ham sesi kaydetmez veya saklamaz; cihazın/tarayıcının konuşma tanıma hizmeti sesi kendi şartları kapsamında uzaktan işleyebilir. Görseller kullanıcı tarafından tek tek seçilir, fotoğraf arşivinden topluca alınmaz. Rehber, SMS, telefon, geniş depolama erişimi veya konum izni gerekmez.</li>
+      <li><strong>Bildirimler.</strong> Odak oturumunun tamamlanması ve seçilen günlük hatırlatmalar için yerel bildirim izni istenir. Kesin olmayan alarmlar kullanılır; Android pil yönetimi nedeniyle gecikebilirler. Uygulamadaki geri sayım bağımsız olarak devam eder. Kesin alarm erişimi istenmez.</li>
+      <li><strong>Verileri silme.</strong> Ayarlar → Tüm Veriyi Sil; cihazdaki çalışma kayıtlarını, ayarları, saklanan anahtarları ve geçici AI sohbetini kaldırır, sayaçları durdurur ve planlanan hatırlatmaları iptal etmeye çalışır. Dışa aktarılan dosyalar, daha önce iletilen AI istekleri veya gönderilmiş raporlar yerel sıfırlama ile silinmez; dışa aktarılan dosyaları ayrıca sil. Sıfırlamada yeni bir rastgele cihaz kimliği oluşturulur.</li>
+      <li><strong>Analiz ve reklam yok.</strong> Projedeki uygulama analiz veya reklam SDK&#x27;sı içermez ve kullanıcının rehberine ya da konumuna erişmez. Uzak Worker adreslerine AI istekleri ve projedeki Worker-Gemini bağlantısı HTTPS kullanır; web istemcisi yerel HTTP adreslerine yalnızca geliştirme amacıyla izin verir. Cihazdaki depolama ve dışa aktarılan dosyalar kullanıcının kontrolündedir.</li>
+      </ul>
+      <p>İletişim: <a href="https://github.com/cavusogluercument/sarmalix/issues" target="_blank" rel="noopener noreferrer">GitHub Issues sayfası</a>. Herkese açık sorun bildirimlerinde API anahtarlarını veya kişisel çalışma kayıtlarını paylaşma.</p>
+      <!-- PRIVACY_TR_END -->
+    </div>
+    <div class="row privacy-footer">
+      <a class="link-btn" id="privacyLink" href="https://github.com/cavusogluercument/sarmalix/blob/main/PRIVACY_TR.md" target="_blank" rel="noopener">Politikanın web kopyası</a>
+      <button class="secondary" data-action="privacy-close">Kapat</button>
+    </div>
   </dialog>
 
   <dialog id="onboard" aria-labelledby="onTitle">

@@ -1,6 +1,6 @@
 # Sarmalix mobile UI gallery
 
-27 screenshots taken from the **running application web UI** in Chromium with a 390 × 844 CSS-pixel mobile viewport (780 × 1688 PNG). These exercise the same web client bundled in the Android APK. They are not native Android captures or design mockups.
+28 screenshots taken from the **running application web UI** in Chromium with a 390 × 844 CSS-pixel mobile viewport (780 × 1688 PNG). These exercise the same web client bundled in the Android APK. They are not native Android captures or design mockups.
 
 Most captures were made at v2.2.0. AI and settings captures plus the Privacy controls capture were refreshed for v2.2.1. Study history, exam results and cards are fictional sample data. The AI coach and topic lesson/quiz use intercepted, offline demo responses; no Gemini request, key or real user data is used.
 
@@ -65,6 +65,10 @@ Most captures were made at v2.2.0. AI and settings captures plus the Privacy con
 | Privacy controls and consent withdrawal |
 | --- |
 | <a href="27-privacy-controls.png"><img src="27-privacy-controls.png" alt="Privacy controls and consent withdrawal" width="230"></a> |
+
+| Offline privacy policy |
+| --- |
+| <a href="28-offline-privacy-policy.png"><img src="28-offline-privacy-policy.png" alt="Offline Turkish privacy policy" width="230"></a> |
 
 ## Reproduce
 

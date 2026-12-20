@@ -1389,6 +1389,12 @@
     "worker-test": testWorker,
     "reminder-set": function () { setReminder(true); },
     "reminder-off": function () { setReminder(false); },
+    "privacy-open": function () {
+      var dlg = $("privacyDlg");
+      if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+      $("privacyPolicyBody").scrollTop = 0;
+    },
+    "privacy-close": function () { var dlg = $("privacyDlg"); if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); } },
     "backup-export": exportBackup,
     "reset-all": resetAll,
     "onboard-done": finishOnboarding

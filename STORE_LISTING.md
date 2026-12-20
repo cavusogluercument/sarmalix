@@ -47,7 +47,7 @@ Sarmalix; KPSS, YKS, YDS ve ALES gibi sınavlara hazırlanırken ihtiyacın olan
 Ready in `store/`: `icon-512.png` (store icon), `feature-graphic.png` (1024x500), `screenshots/phone-*.png` (1080x1920, 8 files).
 To regenerate: `node scripts/make_store_assets.js`. The data shown is sample data (for the store images); the UI is the real app interface.
 
-Tablet UI previews: [7-inch portrait (10 images)](store/screenshots/tablet-7/README.md) and [10-inch landscape (10 images)](store/screenshots/tablet-10/README.md). They use the actual responsive browser UI, not a native device. Capture and review the Android tablet viewport artifacts before Play submission.
+Tablet UI previews: [7-inch portrait (11 images)](store/screenshots/tablet-7/README.md) and [10-inch landscape (11 images)](store/screenshots/tablet-10/README.md). They use the actual responsive browser UI, not a native device. Capture and review the Android tablet viewport artifacts before Play submission.
 
 ## Note
 Stating in the store description that AI replies may be wrong is good practice for Play policy.

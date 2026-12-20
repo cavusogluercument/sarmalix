@@ -1,6 +1,6 @@
 # Sarmalix — 10-inch landscape tablet preview
 
-**10 screenshots** · 1920 × 1200 PNG · Chromium viewport 1280 × 800 at 1.5×.
+**11 screenshots** · 1920 × 1200 PNG · Chromium viewport 1280 × 800 at 1.5×.
 
 Actual Sarmalix web UI, captured from the same source packaged into the Android app. Records, scores and AI answers are fictional offline demo data. These are tablet-sized browser captures, **not Android emulator or physical tablet screenshots**. Screen sizes are representative viewport classes, not measurements of a physical device.
 
@@ -23,6 +23,10 @@ Actual Sarmalix web UI, captured from the same source packaged into the Android 
 | AI coach (simulated response) | Privacy and data controls |
 | --- | --- |
 | <a href="20-ai-coach.png"><img src="20-ai-coach.png" alt="AI coach (simulated response)" width="460"></a> | <a href="27-privacy-controls.png"><img src="27-privacy-controls.png" alt="Privacy and data controls" width="460"></a> |
+
+| Offline privacy policy |
+| --- |
+| <a href="28-offline-privacy-policy.png"><img src="28-offline-privacy-policy.png" alt="Offline Turkish privacy policy" width="460"></a> |
 
 ## Reproduce
 

@@ -19,7 +19,8 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Extra protection on Cloudflare: add a Rate Limiting rule.
 
 ## 2) Privacy and policy
-- [ ] The privacy page is ready as `docs/privacy.html` (generated from `PRIVACY.md` with `python3 scripts/make_privacy_page.py`). To publish: GitHub → Settings → Pages → Source: *Deploy from a branch*, Branch: `main`, folder `/docs`. URL: `https://cavusogluercument.github.io/sarmalix/privacy.html` — enter it in Play Console. The app already links to this address from Settings; if you rename the account, update the link in `web/index.html` too.
+- [x] Turkish privacy policy is readable offline within Settings and points to the public repository policy source. The bilingual public page `docs/privacy.html` is generated from `PRIVACY_TR.md` and `PRIVACY.md` with `python3 scripts/make_privacy_page.py`. CI checks these generated copies are up to date.
+- [ ] **Publish the public privacy-policy URL**: GitHub Pages is not enabled yet. In GitHub → Settings → Pages → Source: *Deploy from a branch*, Branch: `main`, folder `/docs`. Verify `https://cavusogluercument.github.io/sarmalix/privacy.html` loads without login, then enter it in Play Console. Verify current requirements against the [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311).
 - [ ] **Data safety form** (conservative suggestion; verify against your own situation in the Console):
   - Collected: *User content* (text/images sent to the AI), *Device or other IDs* (random ID).
   - Because free-tier content may be used by Google to improve its products, declaring it as **sharing with a third party** is safer than "service provider".

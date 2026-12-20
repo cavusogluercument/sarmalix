@@ -30,6 +30,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - run: python3 scripts/make_privacy_page.py --check
       - run: python3 -m unittest discover -s tests -p 'test_release*.py'
       - run: npm run android:prepare
 

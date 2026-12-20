@@ -138,7 +138,7 @@ if tap_text "Odak" --bottom; then
   else fail "'Başlat' not found"; fi
 else fail "Could not return to the 'Odak' tab"; fi
 
-# --- Bottom of Settings and external link
+# --- Bottom of Settings and embedded offline privacy policy
 tap_text "Ayarlar" --bottom >/dev/null
 sleep 1
 for i in 1 2 3 4 5; do
@@ -147,11 +147,14 @@ for i in 1 2 3 4 5; do
 done
 if wait_text "Gizlilik Politikası" 4; then shot 09-ayarlar-alt; else fail "Advanced settings were not reached"; fi
 if tap_text "Gizlilik Politikası"; then
-  sleep 4; shot 10-gizlilik-baglantisi
-  FOCUS=$(adb shell dumpsys window | grep -m1 mCurrentFocus | tr -d '\r')
-  if echo "$FOCUS" | grep -q "$PKG"; then warn "Privacy link opened inside the app (an external browser was expected): $FOCUS"; else pass "Privacy link opened in the external browser"; fi
-  adb shell input keyevent BACK; sleep 1
-else warn "'Gizlilik Politikası' link not found on screen"; fi
+  if wait_text "Hesap gerekmez" 8; then
+    pass "Embedded privacy policy displayed without external navigation"
+    shot 10-gizlilik-politikasi
+    tap_text "Gizlilik politikasını kapat" --exact >/dev/null || tap_text "Kapat" --exact >/dev/null || fail "Privacy dialog could not be closed"
+  else
+    fail "Embedded privacy policy was not displayed"
+  fi
+else fail "'Gizlilik Politikası' button not found on screen"; fi
 
 # --- Landscape
 adb shell settings put system accelerometer_rotation 0

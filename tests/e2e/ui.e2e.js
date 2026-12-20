@@ -5,7 +5,7 @@ let srv, URL_BASE;
 let pass=0, fail=0; const ok=(n,c,x='')=>{ (c?pass++:fail++); console.log((c?'PASS ':'FAIL ')+n+(c?'':'  -> '+x)); };
 (async()=>{
   srv = await startServer(); URL_BASE = srv.url;
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport:{width:390,height:844}, permissions:['clipboard-read','clipboard-write'], acceptDownloads:true });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE }); const ctx = await b.newContext({ viewport:{width:390,height:844}, permissions:['clipboard-read','clipboard-write'], acceptDownloads:true });
   const page = await ctx.newPage(); const errs=[];
   page.on('pageerror',e=>errs.push('PAGEERR '+e.message)); page.on('console',m=>{ if(m.type()==='error') errs.push(m.text()); });
   page.on('dialog', d=>{ confirms.push(d.type()+':'+d.message().slice(0,40)); d.accept(d.type()==='prompt'?'yanlış bilgi':undefined); });
@@ -164,7 +164,7 @@ let pass=0, fail=0; const ok=(n,c,x='')=>{ (c?pass++:fail++); console.log((c?'PA
   await page.setInputFiles('#backupInput', bp+'.bad2'); await page.waitForTimeout(300);
   ok('invalid JSON notice', /Geçersiz/.test(await page.textContent('#toasts')));
 
-  ok('privacy and feedback links', (await page.getAttribute('#privacyLink','href')).endsWith('/privacy.html') && /issues$/.test(await page.getAttribute('#feedbackLink','href')));
+  ok('privacy and feedback links', (await page.getAttribute('#privacyLink','href')).endsWith('/PRIVACY_TR.md') && /issues$/.test(await page.getAttribute('#feedbackLink','href')));
   // persistence + SW + day change
   await page.reload(); await page.waitForTimeout(500);
   ok('yenilemede veri korunur', (await page.evaluate(()=>SarmalixApp.getState().xp))>=0 && !(await page.isVisible('#onboard')));

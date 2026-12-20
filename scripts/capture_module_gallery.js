@@ -17,12 +17,13 @@ const profiles = {
   "tablet-10": { width: 1280, height: 800, scale: 1.5 }
 };
 const profile = process.argv[2] || "mobile-preview";
+const only = process.argv[3] || "";
 if (!Object.hasOwn(profiles, profile)) throw new Error("Unknown gallery profile: " + profile);
 const viewport = profiles[profile];
 const tabletShots = new Set([
   "02-focus-dashboard", "05-weekly-plan", "08-topic-quiz", "11-language-studio",
   "14-optical-answer-sheet", "15-mock-exams", "16-mistake-notebook",
-  "19-flashcard-review", "20-ai-coach", "27-privacy-controls"
+  "19-flashcard-review", "20-ai-coach", "27-privacy-controls", "28-offline-privacy-policy"
 ]);
 const OUT = path.resolve(__dirname, "../store/screenshots", profile);
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png" };
@@ -76,7 +77,7 @@ async function main() {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }, scroll);
       await page.waitForTimeout(350);
-      if (profile !== "mobile-preview" && !tabletShots.has(name)) return;
+      if (only ? name !== only : profile !== "mobile-preview" && !tabletShots.has(name)) return;
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         "Horizontal overflow: " + profile + "/" + name);
       await page.screenshot({ path: path.join(OUT, name + ".png"), animations: "disabled" });
@@ -179,11 +180,15 @@ async function main() {
     await shot("21-settings", "#defaultExam");
     await shot("22-advanced-settings", "#geminiKey", "#geminiKey");
     await shot("27-privacy-controls", "#revokeAIConsent", "#aiConsentStatus");
+    await page.click("#privacyOpenBtn");
+    await shot("28-offline-privacy-policy", "#privacyDlg[open]");
+    await page.click("#privacyCloseBtn");
     await page.click("#tc-sepia");
     await shot("23-sepia-theme", "#tc-sepia");
     await page.click("#tc-light");
     await shot("26-light-theme", "#tc-light");
     assert.equal(errors.length, 0, errors.join("\n"));
+    if (only) assert.equal(captures.length, 1, "Unknown or uncaptured screenshot: " + only);
     console.log("Module screenshots:", captures.length);
   } finally {
     if (browser) await browser.close();

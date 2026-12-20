@@ -306,3 +306,18 @@ details.subj > summary::-webkit-details-marker { display: none; }
   nav button .badge { right: 8px; top: 8px; }
   #toasts { left: 184px; bottom: calc(20px + var(--safe-b)); }
 }
+
+/* Offline policy uses native dialog focus management; the app remains on Settings. */
+dialog.privacy-dlg { width: min(94vw, 700px); max-height: 88vh; max-height: 88dvh; overflow: auto; }
+.privacy-heading { margin-bottom: 6px; }
+.privacy-heading h2 { flex: 1; margin: 0; }
+.privacy-body {
+  max-height: 62vh; max-height: min(62dvh, 580px); overflow: auto; overscroll-behavior: contain;
+  line-height: 1.65; font-size: 14px; padding: 10px 12px;
+  background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+}
+.privacy-body p { margin: 0 0 12px; }
+.privacy-body ul { list-style: none; margin: 0; padding: 0; }
+.privacy-body li { margin: 0 0 13px; }
+.privacy-body a { color: var(--text); text-decoration: underline; }
+.privacy-footer { justify-content: flex-end; margin-top: 12px; }

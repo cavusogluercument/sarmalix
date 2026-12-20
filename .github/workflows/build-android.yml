@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - name: Unit tests (SM-2 core + Worker)
         run: npm test
+      - name: Verify generated privacy policy
+        run: python3 scripts/make_privacy_page.py --check
       - name: Release validator tests
         run: python3 -m unittest discover -s tests -p "test_release*.py"
 
