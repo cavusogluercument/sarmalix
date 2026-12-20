@@ -1,6 +1,6 @@
 # Sarmalix Privacy Policy
 
-Last updated: 18 December 2026 (v2.1)
+Last updated: 20 December 2026 (v2.2.0)
 
 - **No account.** Sarmalix does not ask you to sign up or log in.
 - **Data stays on your device.** Cards, XP, settings and study history are kept only in the app's storage on your device. You download and upload the backup file yourself.
