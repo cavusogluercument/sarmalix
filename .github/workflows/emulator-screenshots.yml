@@ -106,6 +106,18 @@ jobs:
       - name: Publish API 36 module screenshots to repository
         if: matrix.api-level == 36 && always() && github.event_name != 'pull_request'
         run: |
+          mkdir -p store/screenshots/android-api36
+          declare -A captures=(
+            [01-karsilama.png]=01-welcome.png [02-odak.png]=02-focus.png
+            [02b-plan.png]=03-study-plan.png [03-dil.png]=04-language-studio.png
+            [04-sinav.png]=05-exam-tools.png [05-kartlar.png]=06-flashcards.png
+            [05b-kart-cevap.png]=07-flashcard-review.png [06-ai-koc.png]=08-ai-coach.png
+            [07-ayarlar.png]=09-settings.png [08-zamanlayici.png]=10-focus-timer.png
+            [09-ayarlar-alt.png]=11-settings-advanced.png
+          )
+          for source in "${!captures[@]}"; do
+            if [ -f "emulator-out/$source" ]; then cp "emulator-out/$source" "store/screenshots/android-api36/${captures[$source]}"; fi
+          done
           cat > store/screenshots/android-api36/README.md <<'EOF'
           # Sarmalix Android UI screenshots
 
