@@ -1,16 +1,22 @@
 name: Emulator test and screenshots
 
-# Run manually (Actions → this workflow → Run workflow). Builds the debug APK, opens it on emulators of
-# different Android versions, walks through the screens, takes screenshots and looks for crashes/console errors.
-# Result: report in the job summary + PNGs, logcat and report.md in the "emulator-api-XX" artifact.
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "web/**"
+      - "android/**"
+      - "scripts/emulator/**"
+      - ".github/workflows/emulator-screenshots.yml"
   pull_request:
     paths:
       - "web/**"
       - "android/**"
       - "scripts/emulator/**"
       - ".github/workflows/emulator-screenshots.yml"
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -97,3 +103,46 @@ jobs:
         with:
           name: emulator-api-${{ matrix.api-level }}
           path: emulator-out/
+      - name: Publish API 36 module screenshots to repository
+        if: matrix.api-level == 36 && success()
+        run: |
+          mkdir -p store/screenshots/android-api36
+          cp emulator-out/01-karsilama.png store/screenshots/android-api36/01-welcome.png
+          cp emulator-out/02-odak.png store/screenshots/android-api36/02-focus.png
+          cp emulator-out/02b-plan.png store/screenshots/android-api36/03-study-plan.png
+          cp emulator-out/03-dil.png store/screenshots/android-api36/04-language-studio.png
+          cp emulator-out/04-sinav.png store/screenshots/android-api36/05-exam-tools.png
+          cp emulator-out/05-kartlar.png store/screenshots/android-api36/06-flashcards.png
+          cp emulator-out/05b-kart-cevap.png store/screenshots/android-api36/07-flashcard-review.png
+          cp emulator-out/06-ai-koc.png store/screenshots/android-api36/08-ai-coach.png
+          cp emulator-out/07-ayarlar.png store/screenshots/android-api36/09-settings.png
+          cp emulator-out/08-zamanlayici.png store/screenshots/android-api36/10-focus-timer.png
+          cp emulator-out/09-ayarlar-alt.png store/screenshots/android-api36/11-settings-advanced.png
+          cat > store/screenshots/android-api36/README.md <<'EOF'
+          # Sarmalix Android UI screenshots
+
+          Captured from the actual Sarmalix Android APK on a Pixel 6 emulator (Android 16 / API 36) by the Emulator test and screenshots GitHub Actions workflow.
+
+          These are product UI captures, not illustrative mockups. Re-run the workflow after UI changes to refresh them.
+
+          | File | Module |
+          | --- | --- |
+          | 01-welcome.png | Onboarding |
+          | 02-focus.png | Focus dashboard |
+          | 03-study-plan.png | Weekly plan and topic tracking |
+          | 04-language-studio.png | Language learning |
+          | 05-exam-tools.png | Optical sheet and exam tools |
+          | 06-flashcards.png | SM-2 flashcards |
+          | 07-flashcard-review.png | Flashcard review |
+          | 08-ai-coach.png | AI coach |
+          | 09-settings.png | Settings |
+          | 10-focus-timer.png | Focus timer |
+          | 11-settings-advanced.png | Advanced settings |
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/screenshots/android-api36/
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: refresh Android module screenshots"
+            git push
+          fi
