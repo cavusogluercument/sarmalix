@@ -1,5 +1,5 @@
 /* Sarmalix service worker: serves the app shell offline. AI requests are never cached. */
-const CACHE = "sarmalix-v2.2.1-tablet-privacy";
+const CACHE = "sarmalix-v2.2.1-tablet-privacy-pages";
 const SHELL = [
   "./", "index.html", "styles.css", "core.js", "config.js", "native-bridge.js", "content.js", "syllabus.js", "app.js",
   "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png"

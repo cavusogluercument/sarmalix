@@ -26,6 +26,10 @@ jobs:
         run: npm test
       - name: Verify generated privacy policy
         run: python3 scripts/make_privacy_page.py --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
       - name: Release validator tests
         run: python3 -m unittest discover -s tests -p "test_release*.py"
 
@@ -103,3 +107,18 @@ jobs:
           name: Sarmalix-unsigned-release-candidate
           path: dist/
           if-no-files-found: error
+
+      - name: Verify signing path using a disposable test key
+        run: |
+          set -euo pipefail
+          umask 077
+          QA=$(mktemp -d "$RUNNER_TEMP/sarmalix-signing-qa-XXXXXX")
+          trap 'rm -rf "$QA"' EXIT
+          export ANDROID_KEYSTORE_PATH="$QA/disposable.p12"
+          export ANDROID_KEY_ALIAS="sarmalix-ci-disposable"
+          export ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+          export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          keytool -genkeypair -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Sarmalix CI disposable test key" -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -noprompt
+          bash scripts/sign_android_artifacts.sh dist/Sarmalix-unsigned.apk dist/Sarmalix-unsigned.aab "$QA/verified"
+          bash scripts/verify_android_release.sh "$QA/verified/Sarmalix-release.apk" "$QA/verified/Sarmalix-release.aab" "$QA/validation.json"
+          echo "Disposable-key signing test passed; no test-signed package uploaded."

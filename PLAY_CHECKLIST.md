@@ -19,8 +19,9 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Extra protection on Cloudflare: add a Rate Limiting rule.
 
 ## 2) Privacy and policy
-- [x] Turkish privacy policy is readable offline within Settings and points to the public repository policy source. The bilingual public page `docs/privacy.html` is generated from `PRIVACY_TR.md` and `PRIVACY.md` with `python3 scripts/make_privacy_page.py`. CI checks these generated copies are up to date.
-- [ ] **Publish the public privacy-policy URL**: GitHub Pages is not enabled yet. In GitHub → Settings → Pages → Source: *Deploy from a branch*, Branch: `main`, folder `/docs`. Verify `https://cavusogluercument.github.io/sarmalix/privacy.html` loads without login, then enter it in Play Console. Verify current requirements against the [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311).
+- [x] Turkish privacy policy is readable offline within Settings and links to the published bilingual privacy page. The bilingual public page `docs/privacy.html` is generated from `PRIVACY_TR.md` and `PRIVACY.md` with `python3 scripts/make_privacy_page.py`. CI checks these generated copies are up to date.
+- [x] **Public privacy-policy URL:** GitHub Pages is deployed from `main /docs`; [the bilingual privacy policy](https://cavusogluercument.github.io/sarmalix/privacy.html) was verified publicly accessible on 20 December 2026.
+- [ ] Enter that URL in Play Console and verify current requirements against the [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311).
 - [ ] **Data safety form** (conservative suggestion; verify against your own situation in the Console):
   - Collected: *User content* (text/images sent to the AI), *Device or other IDs* (random ID).
   - Because free-tier content may be used by Google to improve its products, declaring it as **sharing with a third party** is safer than "service provider".
@@ -40,9 +41,9 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Tablet screenshots: browser previews in `store/screenshots/tablet-7/` and `store/screenshots/tablet-10/` are available. Run the manual emulator workflow with `capture_tablets` enabled, review the native Android captures, then select store screenshots.
 
 ## 4) Testing and release
-- [ ] Check the automated unsigned release artifact and `validation.json` (see [release validation](docs/RELEASE_VALIDATION.md)). Target API 36, minimum API 24, 16 KiB alignment verification.
+- [x] Verified unsigned release build for commit `c23416c`: [CI run 50565725656](https://github.com/cavusogluercument/sarmalix/actions/runs/50565725656). Target API 36, minimum API 24, 16 KiB alignment verification. Repeat for the final signed bundle.
 - [ ] Verify that the versionCode in `release/android.json` (or the workflow override) exceeds every previous Play upload. The baseline is 3; it is not a Play Console lookup.
-- [ ] Configure the four repository signing secrets, run the manual release workflow (`Release Sarmalix`), and verify the signed artifact. Upload the **signed AAB** to Play Console. Accept Play App Signing.
+- [ ] Generate and back up the first upload key with the [owner-operated setup helper](docs/RELEASE_VALIDATION.md#first-release-upload-key-setup), configure the four repository signing secrets, run the manual release workflow (`Release Sarmalix`), and verify the signed artifact. Upload the **signed AAB** to Play Console. Accept Play App Signing.
 - [ ] New personal developer accounts may need a **closed test** before production (a number of testers for a number of days). Check the current requirement in the Console and set up the test group in advance.
 - [ ] The focus-end notification can be delayed by a few minutes by Android battery saving (Doze). Exact-alarm permissions (SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM) are explicitly removed from the merged manifest and the plugin uses inexact delivery. The remaining time is always correct when the app is opened. Measure the delay on a phone; if unacceptable, consider justifying the permission to Play.
 - [ ] Try it on a real phone: speech recognition, daily reminder, focus-end notification, the AI flow, the error message when quota is exhausted, backup export/import.

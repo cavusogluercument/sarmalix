@@ -164,7 +164,7 @@ let pass=0, fail=0; const ok=(n,c,x='')=>{ (c?pass++:fail++); console.log((c?'PA
   await page.setInputFiles('#backupInput', bp+'.bad2'); await page.waitForTimeout(300);
   ok('invalid JSON notice', /Geçersiz/.test(await page.textContent('#toasts')));
 
-  ok('privacy and feedback links', (await page.getAttribute('#privacyLink','href')).endsWith('/PRIVACY_TR.md') && /issues$/.test(await page.getAttribute('#feedbackLink','href')));
+  ok('privacy and feedback links', (await page.getAttribute('#privacyLink','href')) === 'https://cavusogluercument.github.io/sarmalix/privacy.html' && /issues$/.test(await page.getAttribute('#feedbackLink','href')));
   // persistence + SW + day change
   await page.reload(); await page.waitForTimeout(500);
   ok('yenilemede veri korunur', (await page.evaluate(()=>SarmalixApp.getState().xp))>=0 && !(await page.isVisible('#onboard')));

@@ -51,24 +51,15 @@ jobs:
           : "${ANDROID_KEY_ALIAS:?Missing key alias}"
           : "${ANDROID_KEY_PASSWORD:?Missing key password}"
           KEYSTORE=$(mktemp "$RUNNER_TEMP/sarmalix-key-XXXXXX")
-          trap 'rm -f "$KEYSTORE" "$RUNNER_TEMP/aligned.apk"' EXIT
+          trap 'rm -f "$KEYSTORE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-          BT=$(dirname "$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)")
-          mkdir -p dist
-          jarsigner -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
-            -signedjar dist/Sarmalix-release.aab android/app/build/outputs/bundle/release/app-release.aab "$ANDROID_KEY_ALIAS"
-          "$BT/zipalign" -P 16 -f -v 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" \
-            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --out dist/Sarmalix-release.apk "$RUNNER_TEMP/aligned.apk"
+          unset ANDROID_KEYSTORE_BASE64
+          export ANDROID_KEYSTORE_PATH="$KEYSTORE"
+          bash scripts/sign_android_artifacts.sh android/app/build/outputs/apk/release/app-release-unsigned.apk android/app/build/outputs/bundle/release/app-release.aab dist
 
       - name: Verify signed release
         run: |
           set -euo pipefail
-          BT=$(dirname "$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)")
-          "$BT/apksigner" verify --verbose --print-certs dist/Sarmalix-release.apk
-          LC_ALL=C jarsigner -verify dist/Sarmalix-release.aab | tee "$RUNNER_TEMP/jar-verification.txt"
-          grep -Fx 'jar verified.' "$RUNNER_TEMP/jar-verification.txt"
           bash scripts/verify_android_release.sh dist/Sarmalix-release.apk dist/Sarmalix-release.aab dist/validation.json
           (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
 

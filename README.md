@@ -115,7 +115,7 @@ On Windows PowerShell, run `npm run android:prepare` from the repository root, t
 
 ## Privacy by design
 
-- A Turkish privacy policy is embedded in the app and readable offline from Settings → Support. The [Turkish source](PRIVACY_TR.md) and [English source](PRIVACY.md) generate the bilingual public page and the embedded policy via `python3 scripts/make_privacy_page.py`.
+- A Turkish privacy policy is embedded in the app and readable offline from Settings → Support. The [published bilingual policy](https://cavusogluercument.github.io/sarmalix/privacy.html) is available without login. The [Turkish source](PRIVACY_TR.md) and [English source](PRIVACY.md) generate the bilingual public page and the embedded policy via `python3 scripts/make_privacy_page.py`.
 
 - No account, ads, contact list, location or SMS access.
 - Android automatic backup is disabled and extraction rules exclude app data; explicit JSON backups are available without connection credentials or AI consent.
@@ -165,7 +165,7 @@ GEMINI_API_KEY=your_key node worker/smoke.mjs
 
 ## Release
 
-The repository provides separate workflows for debug APK builds, signed release bundles and emulator walkthroughs. The automated candidate does not require signing secrets. A signed release requires the Android signing secrets documented in [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md). See [release validation](docs/RELEASE_VALIDATION.md) for artifact names, version policy and verification commands.
+The repository provides separate workflows for debug APK builds, signed release bundles and emulator walkthroughs. The automated candidate does not require signing secrets. A signed release requires the Android signing secrets; the [first-release upload-key helper](docs/RELEASE_VALIDATION.md#first-release-upload-key-setup) configures them from the owner’s computer without exposing credentials in chat or source. CI exercises the shared signing path with a disposable key. See [release validation](docs/RELEASE_VALIDATION.md) for artifact names, version policy and verification commands.
 
 Before publishing, complete the privacy disclosures, Data safety form, content-rating questionnaire, store listing and real-device verification. Google Play policies and Gemini service terms can change; verify them in their respective consoles at release time.
 
