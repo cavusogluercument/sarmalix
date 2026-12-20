@@ -1,48 +1,154 @@
-# Sarmalix v2.1
+# Sarmalix
 
-**Sarmalix** is an Android app for exam preparation and language learning (Capacitor 8 + vanilla JavaScript). Your data stays on your device; no account is required.
+<p align="center">
+  <strong>Study smarter. Build consistency. Track real progress.</strong><br/>
+  An offline-first study companion for exam preparation and language learning.
+</p>
 
-## Features
-- **Plan:** syllabus checklists for YKS, KPSS, YDS and ALES with per-subject progress, and an automatic 7-day plan that adapts to your exam date and daily goal (started and weak topics first).
-- **Topic center (AI):** tap a topic for an exam-focused lesson (saved offline), a 5-question multiple-choice test with explanations (wrong answers go to the mistake notebook), flashcards generated from the lesson, or a question for the coach.
-- **Streak freeze:** every 7-day streak earns a freeze (max 2) that covers a missed day.
-- **Exam tab:** digital optical sheet, **mock-exam log** (net score trend, best/average, timed exam countdown) and a **mistake notebook** that can turn wrong answers into SM-2 cards.
-- **Motivation:** 3 daily quests, 17 badges, a 12-week study heatmap, levels and streaks.
-- **Focus timer:** keeps accurate time even in the background and notifies you when it ends; daily goal, 7-day chart, per-subject totals, streaks and a level system.
-- **Real SM-2 flashcards:** due-date based spaced repetition, a "due today" queue, next-interval preview, deck search and deletion.
-- **Language studio:** shadowing (listen, slow playback, speak and get scored), 5-pair word-matching rounds, reading passages whose words can be added to your deck with a tap.
-- **AI coach (10 chat modes plus topic lessons and tests, free daily allowance, report a reply):** Q&A, English role-play, pronunciation, YDS-style exam prep, question generation, mistake analysis, summary from a photo, flashcard generation, viva practice, weekly planner.
-- **3 card packs (100 words/phrases), streak sharing, in-app review prompt (at the right moment), daily reminder, 3 themes, JSON backup, offline support.**
+<p align="center">
+  <img alt="Android" src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" />
+  <img alt="Capacitor" src="https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white" />
+  <img alt="Node" src="https://img.shields.io/badge/Node.js-22+-339933?logo=nodedotjs&logoColor=white" />
+</p>
 
-> The app UI and its AI coach are in Turkish.
+Sarmalix combines exam planning, focused study sessions, spaced repetition, language practice and an optional AI learning coach in one Android application. The app does not require an account; study data is stored locally on the device.
 
-## 1. Set up the AI backend (Cloudflare Workers)
-```bash
-cd worker
-npx wrangler secret put GEMINI_API_KEY      # Google AI Studio key
-npx wrangler secret put APP_TOKEN           # optional: must match the "Access Key" in the app
-npx wrangler deploy
+> **Current version:** 2.2.0 · **Interface:** Turkish · **Primary platform:** Android
+
+## Product overview
+
+| Area | What it does |
+| --- | --- |
+| Study planner | Topic checklists for YKS, KPSS, YDS and ALES, plus an adaptive 7-day plan |
+| Topic center | AI-assisted topic lessons, five-question drills and explanations |
+| Focus | Background-aware focus timer, daily goals, subject totals and study history |
+| Flashcards | SM-2 spaced repetition, due queue, deck search and mistake-to-card flow |
+| Exam tools | Digital answer sheet, mock-exam history, net trends and mistake notebook |
+| Language studio | Pronunciation shadowing, slow playback, word matching and reading |
+| AI coach | Q&A, role-play, pronunciation, exam practice, summaries, flashcards and planning |
+| Motivation | Daily quests, badges, levels, streaks, streak freeze and a 12-week heatmap |
+| Data portability | JSON backup and restore; no account or analytics SDK required |
+
+## Screenshots
+
+The repository contains Google Play-ready screenshots in [store/screenshots](store/screenshots/).
+
+| Focus | Study plan | Flashcards | AI coach |
+| --- | --- | --- | --- |
+| ![Focus](store/screenshots/phone-1-odak.png) | ![Plan](store/screenshots/phone-2-plan.png) | ![Cards](store/screenshots/phone-3-kartlar.png) | ![AI coach](store/screenshots/phone-4-ai-kocu.png) |
+
+More screens: [Language](store/screenshots/phone-5-dil.png) · [Mock exams](store/screenshots/phone-6-deneme.png) · [Optical sheet](store/screenshots/phone-7-optik.png) · [Themes](store/screenshots/phone-8-temalar.png).
+
+## Architecture
+
+The client is a vanilla JavaScript application packaged for Android with Capacitor. Core study logic is separated from UI code and tested independently.
+
+```text
+sarmalix/
+├── web/
+│   ├── app.js              # Application UI and interactions
+│   ├── core.js             # Pure study logic and data operations
+│   ├── content.js          # Language-learning content
+│   ├── syllabus.js         # Exam syllabus and topic data
+│   ├── native-bridge.js    # Capacitor and browser capability bridge
+│   ├── index.html
+│   ├── styles.css
+│   └── sw.js               # Offline app-shell support
+├── worker/
+│   ├── index.js             # Cloudflare Worker AI gateway
+│   ├── smoke.mjs            # Live Gemini integration smoke test
+│   └── wrangler.toml
+├── android/                 # Capacitor Android project
+├── tests/                   # Unit, Worker and browser end-to-end tests
+├── scripts/emulator/        # Android emulator walkthrough and screenshots
+├── store/                   # Store graphics and screenshots
+└── docs/                    # Product and release documentation
 ```
-Enter the resulting `https://sarmalix-worker.<account>.workers.dev` address in the app under **Settings → Cloudflare Worker URL** and press **Test Connection**.
 
-Worker security: the API key stays on the server and is sent in a header; CORS is allowed only for the app's origins (extend with `ALLOWED_ORIGINS`); request size, text length and a per-IP rate limit are enforced. The rate limit is per isolate, so for serious abuse consider adding a Cloudflare Rate Limiting rule.
+### Technology
 
-For a public release, put the address in `WORKER_URL` in `web/config.js`. Users then get AI without setting anything up; **Settings → Advanced** is for people who want to use their own Worker. The service runs on the **free** Gemini tier (do not enable billing!). The per-user daily allowance is `DAILY_QUOTA` (default 10), the global daily total is `GLOBAL_DAILY_CAP` (default 600), and the model chain is set with `GEMINI_MODELS`. To verify against the real API: `GEMINI_API_KEY=... node worker/smoke.mjs`. When capacity runs out, users can enter their own free key. Reported AI replies are collected via `/report`. Details and cost warnings: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
+- **Mobile:** Android, Capacitor 8
+- **Client:** HTML, CSS and vanilla JavaScript
+- **AI gateway:** Cloudflare Workers
+- **AI provider:** Google Gemini API
+- **Quality:** Node.js test runner, Playwright and Android Emulator
+- **Build:** GitHub Actions, Gradle and Java 21
 
-## 2. Get an APK (GitHub Actions)
-- Every push to `main` and every PR runs the tests, then **Build Sarmalix Android APK** produces a debug APK (**Artifacts → Sarmalix-debug-apk**).
-- The **Release Sarmalix** workflow (manual) produces a signed AAB + APK. Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- The **Emulator test and screenshots** workflow (manual) runs the app on Android 10/14/16 emulators, captures screenshots and scans for crashes. See [scripts/emulator/README.md](scripts/emulator/README.md).
+## Run locally
 
-## Development
+Requirements: Node.js 22+, npm and (for Android builds) Java 21 plus Android SDK.
+
 ```bash
+git clone https://github.com/cavusogluercument/sarmalix.git
+cd sarmalix
 npm install
-npm test                 # SM-2, streaks, plan, quests, badges, backup migration and Worker tests
-npm run test:e2e         # browser UI tests (needs Playwright)
-python3 scripts/make_icons.py   # regenerate icons (requires Pillow)
+npm test
 ```
-You can open the `web/` folder with any static server to try the app in a browser (speech recognition and daily notifications only fully work on Android).
 
-Structure: `web/core.js` (pure logic, tested) · `web/app.js` (UI) · `web/content.js` (content) · `web/syllabus.js` (exam topics) · `web/native-bridge.js` (Capacitor bridge) · `worker/index.js` (AI proxy).
+To preview the web app, serve the `web/` directory with a local static HTTP server. Opening `web/index.html` directly via `file://` is not supported because browser storage, service workers and native capabilities require an appropriate origin.
 
-Privacy: [PRIVACY.md](PRIVACY.md) · Store texts: [STORE_LISTING.md](STORE_LISTING.md) · Release checklist: [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md) · Visuals: `store/` (`node scripts/make_store_assets.js`)
+For Android:
+
+```bash
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+On Windows PowerShell, run `.gradlew.bat assembleDebug` from the `android` directory.
+
+## AI backend setup
+
+The AI coach is optional. Focus sessions, cards, language activities and exam tools work without an AI backend.
+
+1. Create a Gemini API key in Google AI Studio.
+2. From the `worker/` directory, configure the secret:
+   ```bash
+   npx wrangler secret put GEMINI_API_KEY
+   ```
+3. Configure persistent Cloudflare KV namespaces for quota and report storage before a public deployment. See `worker/wrangler.toml`.
+4. Deploy with `npx wrangler deploy`.
+5. Set the deployed Worker URL in **Settings → Advanced → Worker URL**, or set `WORKER_URL` in `web/config.js` before a public release build.
+
+Keep provider keys on the Worker. Never commit API keys or private tokens to the repository or embed server secrets in the Android application.
+
+**Cost and privacy:** verify current model availability, regional terms and rate limits before deployment; free-tier quotas are not guaranteed to remain unchanged. When the AI coach is used, prompts and attached images are sent to Google Gemini through the configured Worker. Do not submit sensitive personal information. Read [PRIVACY.md](PRIVACY.md) before enabling the service for other users.
+
+## Quality checks
+
+```bash
+npm test
+npm run test:e2e
+```
+
+- `npm test` runs core and Worker unit tests.
+- `npm run test:e2e` runs browser-based UI, timer and study-flow tests (Playwright must be installed).
+- GitHub Actions builds the Android debug APK after unit and browser tests pass.
+- The manual emulator workflow installs the APK, walks through key screens and captures diagnostic screenshots on supported Android API levels.
+
+A successful APK build does not by itself mean every emulator scenario or the live Gemini integration has passed. Review individual workflow jobs and run the live Worker smoke test with a configured key before release:
+
+```bash
+GEMINI_API_KEY=your_key node worker/smoke.mjs
+```
+
+## Release
+
+The repository provides separate workflows for debug APK builds, signed release bundles and emulator walkthroughs. A signed release requires the Android signing secrets documented in [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
+
+Before publishing, complete the privacy disclosures, Data safety form, content-rating questionnaire, store listing and real-device verification. Google Play policies and Gemini service terms can change; verify them in their respective consoles at release time.
+
+## Documentation
+
+- [Privacy policy](PRIVACY.md)
+- [Google Play release checklist](PLAY_CHECKLIST.md)
+- [Store listing copy](STORE_LISTING.md)
+- [Product roadmap](docs/ROADMAP.md)
+
+## Contributing and support
+
+Bug reports and feature requests are welcome through [GitHub Issues](https://github.com/cavusogluercument/sarmalix/issues). Include the app version, Android version, reproduction steps and relevant logs. Never include API keys, personal study records or other sensitive data in public issues.
+
+---
+
+Sarmalix is an independently developed project. Product names and third-party services remain the property of their respective owners.
