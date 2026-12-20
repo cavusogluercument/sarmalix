@@ -104,20 +104,8 @@ jobs:
           name: emulator-api-${{ matrix.api-level }}
           path: emulator-out/
       - name: Publish API 36 module screenshots to repository
-        if: matrix.api-level == 36 && success()
+        if: matrix.api-level == 36 && always() && github.event_name != 'pull_request'
         run: |
-          mkdir -p store/screenshots/android-api36
-          cp emulator-out/01-karsilama.png store/screenshots/android-api36/01-welcome.png
-          cp emulator-out/02-odak.png store/screenshots/android-api36/02-focus.png
-          cp emulator-out/02b-plan.png store/screenshots/android-api36/03-study-plan.png
-          cp emulator-out/03-dil.png store/screenshots/android-api36/04-language-studio.png
-          cp emulator-out/04-sinav.png store/screenshots/android-api36/05-exam-tools.png
-          cp emulator-out/05-kartlar.png store/screenshots/android-api36/06-flashcards.png
-          cp emulator-out/05b-kart-cevap.png store/screenshots/android-api36/07-flashcard-review.png
-          cp emulator-out/06-ai-koc.png store/screenshots/android-api36/08-ai-coach.png
-          cp emulator-out/07-ayarlar.png store/screenshots/android-api36/09-settings.png
-          cp emulator-out/08-zamanlayici.png store/screenshots/android-api36/10-focus-timer.png
-          cp emulator-out/09-ayarlar-alt.png store/screenshots/android-api36/11-settings-advanced.png
           cat > store/screenshots/android-api36/README.md <<'EOF'
           # Sarmalix Android UI screenshots
 
