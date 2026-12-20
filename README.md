@@ -31,13 +31,25 @@ Sarmalix combines exam planning, focused study sessions, spaced repetition, lang
 
 ## Screenshots
 
-The repository contains Google Play-ready screenshots in [store/screenshots](store/screenshots/).
+The following gallery is generated from the actual Android application running in the Android 16 (API 36) emulator—not manually drawn UI mockups. The automated workflow refreshes the images after UI changes.
 
-| Focus | Study plan | Flashcards | AI coach |
-| --- | --- | --- | --- |
-| ![Focus](store/screenshots/phone-1-odak.png) | ![Plan](store/screenshots/phone-2-plan.png) | ![Cards](store/screenshots/phone-3-kartlar.png) | ![AI coach](store/screenshots/phone-4-ai-kocu.png) |
+**[Open the complete Android module screenshot gallery](store/screenshots/android-api36/README.md)**
 
-More screens: [Language](store/screenshots/phone-5-dil.png) · [Mock exams](store/screenshots/phone-6-deneme.png) · [Optical sheet](store/screenshots/phone-7-optik.png) · [Themes](store/screenshots/phone-8-temalar.png).
+| Focus dashboard | Weekly study plan |
+| --- | --- |
+| ![Focus dashboard](store/screenshots/android-api36/02-focus.png) | ![Study plan](store/screenshots/android-api36/03-study-plan.png) |
+
+| Language studio | Exam tools |
+| --- | --- |
+| ![Language studio](store/screenshots/android-api36/04-language-studio.png) | ![Exam tools](store/screenshots/android-api36/05-exam-tools.png) |
+
+| Flashcards | AI coach |
+| --- | --- |
+| ![Flashcards](store/screenshots/android-api36/06-flashcards.png) | ![AI coach](store/screenshots/android-api36/08-ai-coach.png) |
+
+| Settings | Focus timer |
+| --- | --- |
+| ![Settings](store/screenshots/android-api36/09-settings.png) | ![Focus timer](store/screenshots/android-api36/10-focus-timer.png) |
 
 ## Architecture
 
