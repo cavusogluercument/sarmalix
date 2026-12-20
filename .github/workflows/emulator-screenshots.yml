@@ -110,10 +110,11 @@ jobs:
           declare -A captures=(
             [01-karsilama.png]=01-welcome.png [02-odak.png]=02-focus.png
             [02b-plan.png]=03-study-plan.png [03-dil.png]=04-language-studio.png
-            [04-sinav.png]=05-exam-tools.png [05-kartlar.png]=06-flashcards.png
-            [05b-kart-cevap.png]=07-flashcard-review.png [06-ai-koc.png]=08-ai-coach.png
-            [07-ayarlar.png]=09-settings.png [08-zamanlayici.png]=10-focus-timer.png
-            [09-ayarlar-alt.png]=11-settings-advanced.png
+            [04-sinav.png]=05-exam-tools.png [04b-denemeler.png]=06-mock-exams.png
+            [04c-yanlis-defteri.png]=07-mistake-notebook.png [05-kartlar.png]=08-flashcards.png
+            [05b-kart-cevap.png]=09-flashcard-review.png [06-ai-koc.png]=10-ai-coach.png
+            [07-ayarlar.png]=11-settings.png [08-zamanlayici.png]=12-focus-timer.png
+            [09-ayarlar-alt.png]=13-settings-advanced.png
           )
           for source in "${!captures[@]}"; do
             if [ -f "emulator-out/$source" ]; then cp "emulator-out/$source" "store/screenshots/android-api36/${captures[$source]}"; fi
@@ -131,13 +132,13 @@ jobs:
           | 02-focus.png | Focus dashboard |
           | 03-study-plan.png | Weekly plan and topic tracking |
           | 04-language-studio.png | Language learning |
-          | 05-exam-tools.png | Optical sheet and exam tools |
-          | 06-flashcards.png | SM-2 flashcards |
-          | 07-flashcard-review.png | Flashcard review |
-          | 08-ai-coach.png | AI coach |
-          | 09-settings.png | Settings |
-          | 10-focus-timer.png | Focus timer |
-          | 11-settings-advanced.png | Advanced settings |
+          | 05-exam-tools.png | Optical answer sheet |\n          | 06-mock-exams.png | Mock exam tracking and timer |\n          | 07-mistake-notebook.png | Mistake notebook |
+          | 08-flashcards.png | SM-2 flashcards |
+          | 09-flashcard-review.png | Flashcard review |
+          | 10-ai-coach.png | AI coach |
+          | 11-settings.png | Settings |
+          | 12-focus-timer.png | Focus timer |
+          | 13-settings-advanced.png | Advanced settings |
           EOF
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
