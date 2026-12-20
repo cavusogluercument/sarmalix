@@ -77,6 +77,8 @@ say "## Checks"
 adb logcat -c
 if adb install -r "$APK" 2>&1 | grep -q Success; then pass "APK installed"; else fail "APK could not be installed"; fi
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+# Pre-authorize exact alarms in CI so Android does not interrupt the UI walkthrough with a system settings screen.
+adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1
 
 if wait_text "hoş geldin" 45; then pass "App launched, welcome screen appeared"; else warn "Welcome screen did not appear (content may have loaded late)"; fi
