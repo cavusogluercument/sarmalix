@@ -15,6 +15,10 @@ on:
       - "scripts/emulator/**"
       - ".github/workflows/emulator-screenshots.yml"
 
+concurrency:
+  group: sarmalix-emulator-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -68,6 +72,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         api-level: [29, 34, 36]
     steps:
