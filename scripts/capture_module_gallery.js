@@ -1,6 +1,6 @@
-/* Capture the real web UI in a mobile Chromium viewport (no Android OS chrome).
- * Install Playwright separately: npm install --no-save playwright && npx playwright install chromium
- * Run: node scripts/capture_module_gallery.js
+/* Capture the real web UI in phone and tablet Chromium viewports (no Android OS chrome).
+ * Install: npm ci && npx playwright install chromium
+ * Run: node scripts/capture_module_gallery.js [mobile-preview|tablet-7|tablet-10]
  * Optional: CHROMIUM_EXECUTABLE=/usr/bin/chromium
  * Demo study data and the intercepted AI responses never leave this browser.
  */
@@ -11,7 +11,20 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 
 const WEB = path.resolve(__dirname, "../web");
-const OUT = path.resolve(__dirname, "../store/screenshots/mobile-preview");
+const profiles = {
+  "mobile-preview": { width: 390, height: 844, scale: 2 },
+  "tablet-7": { width: 600, height: 960, scale: 2 },
+  "tablet-10": { width: 1280, height: 800, scale: 1.5 }
+};
+const profile = process.argv[2] || "mobile-preview";
+if (!Object.hasOwn(profiles, profile)) throw new Error("Unknown gallery profile: " + profile);
+const viewport = profiles[profile];
+const tabletShots = new Set([
+  "02-focus-dashboard", "05-weekly-plan", "08-topic-quiz", "11-language-studio",
+  "14-optical-answer-sheet", "15-mock-exams", "16-mistake-notebook",
+  "19-flashcard-review", "20-ai-coach", "27-privacy-controls"
+]);
+const OUT = path.resolve(__dirname, "../store/screenshots", profile);
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png" };
 const lesson = "**Türev nedir?**\nBir fonksiyonun bir noktadaki anlık değişim hızıdır. Grafikte teğetin eğimini verir.\n\n**Temel kural:** f(x) = xⁿ ise f'(x) = n·xⁿ⁻¹.\n\n**Çözümlü örnek:** f(x) = x² + 3x için f'(x) = 2x + 3. x = 2 noktasındaki eğim 7'dir.\n\n**Hızlı tekrar:** Sabitin türevi sıfırdır; toplamın türevi terimlerin türevleri toplamıdır.";
 const questions = [
@@ -37,7 +50,7 @@ async function main() {
   const errors = [];
   try {
     browser = await chromium.launch(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {});
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "tr-TR", timezoneId: "Europe/Istanbul", reducedMotion: "reduce", serviceWorkers: "block" });
+    const ctx = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: viewport.scale, locale: "tr-TR", timezoneId: "Europe/Istanbul", reducedMotion: "reduce", serviceWorkers: "block" });
     const page = await ctx.newPage();
     page.on("pageerror", e => errors.push(e.message));
     page.on("dialog", d => d.accept());
@@ -63,6 +76,9 @@ async function main() {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }, scroll);
       await page.waitForTimeout(350);
+      if (profile !== "mobile-preview" && !tabletShots.has(name)) return;
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        "Horizontal overflow: " + profile + "/" + name);
       await page.screenshot({ path: path.join(OUT, name + ".png"), animations: "disabled" });
       captures.push(name + ".png"); console.log("Captured", name);
     };

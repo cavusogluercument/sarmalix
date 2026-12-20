@@ -2,6 +2,11 @@ name: Emulator test and screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      capture_tablets:
+        description: "Also capture 7-inch and 10-inch Android tablet viewports"
+        type: boolean
+        default: false
   push:
     paths:
       - "web/**"
@@ -104,4 +109,46 @@ jobs:
         if: always()
         with:
           name: emulator-api-${{ matrix.api-level }}
+          path: emulator-out/
+
+  tablet:
+    if: github.event_name == 'workflow_dispatch' && inputs.capture_tablets
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        viewport: [tablet-7, tablet-10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: debug-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture Android tablet viewport
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/emulator/capture_tablet.sh apk/app-debug.apk emulator-out ${{ matrix.viewport }}
+      - name: Write report to job summary
+        if: always()
+        run: cat emulator-out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Report unavailable." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-${{ matrix.viewport }}
           path: emulator-out/

@@ -73,8 +73,8 @@ def apk_metadata(badging):
     return metadata(match(r"^package: name='([^']+)'"),
                     match(r"^package: .*versionName='([^']+)'"),
                     match(r"^package: .*versionCode='([^']+)'"),
-                    match(r"^sdkVersion:'([^']+)'"),
-                    match(r"^targetSdkVersion:'([^']+)'"))
+                    match(r"^(?:minSdkVersion|sdkVersion):\s*'([^']+)'"),
+                    match(r"^targetSdkVersion:\s*'([^']+)'"))
 
 
 def check_elf(data, filename):

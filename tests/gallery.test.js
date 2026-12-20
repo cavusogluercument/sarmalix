@@ -8,6 +8,8 @@ test("module galleries contain every linked PNG at the expected dimensions", () 
   for (const [folder, count, width, height] of [
     ["mobile-preview", 27, 780, 1688],
     ["android-api36", 11, 1080, 2400],
+    ["tablet-7", 10, 1200, 1920],
+    ["tablet-10", 10, 1920, 1200],
   ]) {
     const dir = path.join(root, "store", "screenshots", folder);
     const markdown = fs.readFileSync(path.join(dir, "README.md"), "utf8");

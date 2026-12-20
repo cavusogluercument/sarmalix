@@ -44,6 +44,13 @@ class ReleaseValidatorTest(unittest.TestCase):
     def test_apk_metadata(self):
         badging = f"package: name='{v.PACKAGE}' versionCode='{v.version_code()}' versionName='{v.VERSION}'\nsdkVersion:'24'\ntargetSdkVersion:'36'\n"
         self.assertEqual(v.apk_metadata(badging)["targetSdk"], "36")
+        # aapt2 renamed the old sdkVersion label to minSdkVersion.
+        modern = badging.replace("sdkVersion:", "minSdkVersion: ")
+        self.assertEqual(v.apk_metadata(modern)["minSdk"], "24")
+        with self.assertRaises(ValueError):
+            v.apk_metadata(modern.replace("'24'", "'23'"))
+        with self.assertRaises(ValueError):
+            v.apk_metadata(modern.replace("minSdkVersion:", "unknownSdkVersion:"))
         with self.assertRaises(ValueError):
             v.apk_metadata(badging.replace("'36'", "'35'"))
 

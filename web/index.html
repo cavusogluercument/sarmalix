@@ -30,59 +30,65 @@
       </div>
       <div class="card">
         <h2>Odak Zamanlayıcı</h2>
-        <div class="chips" id="subjectChips" role="listbox" aria-label="Ders seç"></div>
-        <div class="ring-wrap">
-          <svg width="174" height="174" viewBox="0 0 174 174" aria-hidden="true">
-            <circle cx="87" cy="87" r="76" fill="none" stroke="rgba(148,163,200,0.2)" stroke-width="10" />
-            <circle id="timerRing" cx="87" cy="87" r="76" fill="none" stroke="url(#grad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="0" />
-            <defs>
-              <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#5b6cff" />
-                <stop offset="100%" stop-color="#10b981" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <div class="ring-center">
-            <div class="timer" id="timerDisplay" role="timer" aria-live="off">25:00</div>
-            <div class="timer-sub" id="activeSubjectLabel">TYT</div>
+        <div class="focus-layout">
+          <div class="focus-controls">
+            <div class="chips" id="subjectChips" role="listbox" aria-label="Ders seç"></div>
+            <div class="ring-wrap">
+              <svg width="174" height="174" viewBox="0 0 174 174" aria-hidden="true">
+                <circle cx="87" cy="87" r="76" fill="none" stroke="rgba(148,163,200,0.2)" stroke-width="10" />
+                <circle id="timerRing" cx="87" cy="87" r="76" fill="none" stroke="url(#grad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="0" />
+                <defs>
+                  <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#5b6cff" />
+                    <stop offset="100%" stop-color="#10b981" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="ring-center">
+                <div class="timer" id="timerDisplay" role="timer" aria-live="off">25:00</div>
+                <div class="timer-sub" id="activeSubjectLabel">TYT</div>
+              </div>
+            </div>
+            <div class="row center">
+              <button id="startPauseBtn" data-action="timer-toggle">Başlat</button>
+              <button class="secondary" data-action="timer-set" data-min="15">15 dk</button>
+              <button class="secondary" data-action="timer-set" data-min="25">25 dk</button>
+              <button class="secondary" data-action="timer-set" data-min="50">50 dk</button>
+            </div>
+            <div class="row center" style="margin-top:8px;">
+              <button class="secondary" data-action="timer-reset" id="timerResetBtn">Sıfırla</button>
+            </div>
+
           </div>
-        </div>
-        <div class="row center">
-          <button id="startPauseBtn" data-action="timer-toggle">Başlat</button>
-          <button class="secondary" data-action="timer-set" data-min="15">15 dk</button>
-          <button class="secondary" data-action="timer-set" data-min="25">25 dk</button>
-          <button class="secondary" data-action="timer-set" data-min="50">50 dk</button>
-        </div>
-        <div class="row center" style="margin-top:8px;">
-          <button class="secondary" data-action="timer-reset" id="timerResetBtn">Sıfırla</button>
-        </div>
+          <div class="focus-insights">
+            <h3>Günlük Hedef</h3>
+            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalBar"><i id="goalFill"></i></div>
+            <p class="sub" id="goalText" style="margin-top:6px;"></p>
 
-        <h3>Günlük Hedef</h3>
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalBar"><i id="goalFill"></i></div>
-        <p class="sub" id="goalText" style="margin-top:6px;"></p>
+            <div class="stats">
+              <div class="stat"><b id="statMins">0</b><span>Bugün (dk)</span></div>
+              <div class="stat"><b id="statStreak">0</b><span>Günlük Seri</span></div>
+              <div class="stat"><b id="statXP">0</b><span>Toplam XP</span></div>
+            </div>
 
-        <div class="stats">
-          <div class="stat"><b id="statMins">0</b><span>Bugün (dk)</span></div>
-          <div class="stat"><b id="statStreak">0</b><span>Günlük Seri</span></div>
-          <div class="stat"><b id="statXP">0</b><span>Toplam XP</span></div>
-        </div>
+            <div class="row center" style="margin-top:10px;">
+              <button class="secondary" data-action="share-streak">🔥 Serimi Paylaş</button>
+            </div>
 
-        <div class="row center" style="margin-top:10px;">
-          <button class="secondary" data-action="share-streak">🔥 Serimi Paylaş</button>
-        </div>
+            <h3>Son 7 Gün (dk)</h3>
+            <div class="week" id="weekChart" aria-label="Son 7 günlük çalışma süresi"></div>
 
-        <h3>Son 7 Gün (dk)</h3>
-        <div class="week" id="weekChart" aria-label="Son 7 günlük çalışma süresi"></div>
+            <h3>Ders Bazlı Toplam</h3>
+            <div id="subjectTotals" class="sub"></div>
 
-        <h3>Ders Bazlı Toplam</h3>
-        <div id="subjectTotals" class="sub"></div>
-
-        <h3>Ortam Sesi (Çevrimdışı)</h3>
-        <div class="row">
-          <button class="secondary" data-action="sound" data-type="library">📚 Kütüphane</button>
-          <button class="secondary" data-action="sound" data-type="rain">🌧️ Yağmur</button>
-          <button class="secondary" data-action="sound" data-type="brown">🎧 Brown Noise</button>
-          <button class="secondary" data-action="sound" data-type="off" aria-label="Sesi kapat">🔇</button>
+            <h3>Ortam Sesi (Çevrimdışı)</h3>
+            <div class="row">
+              <button class="secondary" data-action="sound" data-type="library">📚 Kütüphane</button>
+              <button class="secondary" data-action="sound" data-type="rain">🌧️ Yağmur</button>
+              <button class="secondary" data-action="sound" data-type="brown">🎧 Brown Noise</button>
+              <button class="secondary" data-action="sound" data-type="off" aria-label="Sesi kapat">🔇</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -122,33 +128,41 @@
         <h2>Dil Öğrenme Stüdyosu</h2>
         <p class="sub">Gölgeleme, eşleştirme oyunu ve günlük kısa okuma ile kalıcı öğrenme.</p>
 
-        <h3>1. Gölgeleme &amp; Telaffuz</h3>
-        <div class="item">
-          <div id="shadowSentence" style="font-size:15px;font-weight:700;line-height:1.45;"></div>
-          <div id="shadowTr" class="sub" style="margin:6px 0 0;"></div>
-        </div>
-        <div class="row" style="margin-top:8px;">
-          <button class="secondary" data-action="shadow-listen">🔊 Dinle</button>
-          <button class="secondary" data-action="shadow-listen-slow">🐢 Yavaş</button>
-          <button id="shadowMicBtn" data-action="shadow-record">🎤 Tekrar Et</button>
-          <button class="secondary" data-action="shadow-next">Sonraki</button>
-        </div>
-        <div id="shadowScore" class="ai-output" style="display:none;" aria-live="polite"></div>
+        <div class="language-layout">
+          <div>
+            <h3>1. Gölgeleme &amp; Telaffuz</h3>
+            <div class="item">
+              <div id="shadowSentence" style="font-size:15px;font-weight:700;line-height:1.45;"></div>
+              <div id="shadowTr" class="sub" style="margin:6px 0 0;"></div>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button class="secondary" data-action="shadow-listen">🔊 Dinle</button>
+              <button class="secondary" data-action="shadow-listen-slow">🐢 Yavaş</button>
+              <button id="shadowMicBtn" data-action="shadow-record">🎤 Tekrar Et</button>
+              <button class="secondary" data-action="shadow-next">Sonraki</button>
+            </div>
+            <div id="shadowScore" class="ai-output" style="display:none;" aria-live="polite"></div>
 
-        <h3>2. Kelime Eşleştirme (+15 XP)</h3>
-        <div class="grid-2" id="matchGame"></div>
-        <div class="row between" style="margin-top:8px;">
-          <div id="matchMsg" class="sub" style="margin:0;" aria-live="polite"></div>
-          <button class="secondary" data-action="match-new">Yeni Tur</button>
-        </div>
+          </div>
+          <div>
+            <h3>2. Kelime Eşleştirme (+15 XP)</h3>
+            <div class="grid-2" id="matchGame"></div>
+            <div class="row between" style="margin-top:8px;">
+              <div id="matchMsg" class="sub" style="margin:0;" aria-live="polite"></div>
+              <button class="secondary" data-action="match-new">Yeni Tur</button>
+            </div>
 
-        <h3>3. Günün Okuma Parçası</h3>
-        <div class="item" style="line-height:1.8;" id="readingBox"></div>
-        <div class="row" style="margin-top:8px;">
-          <button class="secondary" data-action="reading-next">Sonraki Parça</button>
-          <button class="secondary" data-action="reading-addall">Hepsini Desteye Ekle</button>
+          </div>
+          <div class="language-reading">
+            <h3>3. Günün Okuma Parçası</h3>
+            <div class="item" style="line-height:1.8;" id="readingBox"></div>
+            <div class="row" style="margin-top:8px;">
+              <button class="secondary" data-action="reading-next">Sonraki Parça</button>
+              <button class="secondary" data-action="reading-addall">Hepsini Desteye Ekle</button>
+            </div>
+            <p class="sub" style="margin-top:6px;">Vurgulu kelimelere dokunarak <strong>SM-2 Kartlar</strong> destene ekleyebilirsin.</p>
+          </div>
         </div>
-        <p class="sub" style="margin-top:6px;">Vurgulu kelimelere dokunarak <strong>SM-2 Kartlar</strong> destene ekleyebilirsin.</p>
       </div>
     </section>
 
@@ -248,33 +262,39 @@
     <section id="tab-cards" class="tab-panel" role="tabpanel" aria-labelledby="nav-cards">
       <div class="card">
         <h2>SM-2 Kartlar</h2>
-        <p class="sub" id="cardMeta">Kart yok</p>
-        <button id="cardBox" class="flashcard" data-action="card-flip" aria-live="polite">Başlamak için kart ekle</button>
-        <div class="row center" id="rateRow" style="display:none;">
-          <button class="danger" data-action="card-rate" data-q="1" id="rate1">Tekrar</button>
-          <button class="warning" data-action="card-rate" data-q="2" id="rate2">Zor</button>
-          <button class="secondary" data-action="card-rate" data-q="3" id="rate3">İyi</button>
-          <button class="success" data-action="card-rate" data-q="4" id="rate4">Kolay</button>
-        </div>
-        <div class="row center" style="margin-top:8px;">
-          <button class="secondary" data-action="card-speak">🔊 Oku</button>
-        </div>
-        <div class="row" style="margin-top:8px;">
-          <select id="packSelect" aria-label="Kart paketi" style="flex:1;min-width:0;"></select>
-          <button class="secondary" data-action="pack-add">📦 Ekle</button>
-        </div>
-        <p class="sub" style="margin-top:8px;text-align:center;">Kısayollar: Boşluk = çevir, 1-4 = değerlendir</p>
+        <div class="card-layout">
+          <div>
+            <p class="sub" id="cardMeta">Kart yok</p>
+            <button id="cardBox" class="flashcard" data-action="card-flip" aria-live="polite">Başlamak için kart ekle</button>
+            <div class="row center" id="rateRow" style="display:none;">
+              <button class="danger" data-action="card-rate" data-q="1" id="rate1">Tekrar</button>
+              <button class="warning" data-action="card-rate" data-q="2" id="rate2">Zor</button>
+              <button class="secondary" data-action="card-rate" data-q="3" id="rate3">İyi</button>
+              <button class="success" data-action="card-rate" data-q="4" id="rate4">Kolay</button>
+            </div>
+            <div class="row center" style="margin-top:8px;">
+              <button class="secondary" data-action="card-speak">🔊 Oku</button>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <select id="packSelect" aria-label="Kart paketi" style="flex:1;min-width:0;"></select>
+              <button class="secondary" data-action="pack-add">📦 Ekle</button>
+            </div>
+            <p class="sub" style="margin-top:8px;text-align:center;">Kısayollar: Boşluk = çevir, 1-4 = değerlendir</p>
 
-        <h3>Yeni Kart Ekle</h3>
-        <input id="newCardFront" placeholder="Soru / İngilizce Kelime" aria-label="Kartın ön yüzü" autocomplete="off" />
-        <input id="newCardBack" placeholder="Cevap / Türkçe Anlamı" aria-label="Kartın arka yüzü" style="margin-top:7px;" autocomplete="off" />
-        <button class="block" style="margin-top:7px;" data-action="card-add">Kartı Kaydet (+10 XP)</button>
+          </div>
+          <div>
+            <h3>Yeni Kart Ekle</h3>
+            <input id="newCardFront" placeholder="Soru / İngilizce Kelime" aria-label="Kartın ön yüzü" autocomplete="off" />
+            <input id="newCardBack" placeholder="Cevap / Türkçe Anlamı" aria-label="Kartın arka yüzü" style="margin-top:7px;" autocomplete="off" />
+            <button class="block" style="margin-top:7px;" data-action="card-add">Kartı Kaydet (+10 XP)</button>
 
-        <details style="margin-top:12px;">
-          <summary id="deckSummary">Deste</summary>
-          <input id="deckSearch" placeholder="Destede ara…" aria-label="Destede ara" />
-          <div id="deckList"></div>
-        </details>
+            <details style="margin-top:12px;">
+              <summary id="deckSummary">Deste</summary>
+              <input id="deckSearch" placeholder="Destede ara…" aria-label="Destede ara" />
+              <div id="deckList"></div>
+            </details>
+          </div>
+        </div>
       </div>
     </section>
 

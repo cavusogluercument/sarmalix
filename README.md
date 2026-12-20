@@ -35,6 +35,11 @@ Explore the actual Sarmalix interface, including populated study and exam workfl
 
 - **[Mobile UI gallery — 27 screenshots](store/screenshots/mobile-preview/README.md)** — real app web client rendered at phone size, with example study records and offline simulated AI responses.
 - **[Native Android gallery — 11 screenshots](store/screenshots/android-api36/README.md)** — actual Android 16 emulator captures from the APK, with run provenance and verification notes.
+- **Tablet UI galleries — 20 screenshots:** [7-inch portrait](store/screenshots/tablet-7/README.md) and [10-inch landscape](store/screenshots/tablet-10/README.md). Actual browser captures of the adaptive app UI; not native emulator captures.
+
+| Tablet — focus workspace | Tablet — study plan |
+| --- | --- |
+| <a href="store/screenshots/tablet-10/02-focus-dashboard.png"><img src="store/screenshots/tablet-10/02-focus-dashboard.png" alt="Tablet focus workspace" width="460"></a> | <a href="store/screenshots/tablet-10/05-weekly-plan.png"><img src="store/screenshots/tablet-10/05-weekly-plan.png" alt="Tablet weekly plan" width="460"></a> |
 
 | Focus & daily quests | Adaptive study plan | Topic lesson |
 | --- | --- | --- |
@@ -48,7 +53,7 @@ Explore the actual Sarmalix interface, including populated study and exam workfl
 | --- | --- | --- |
 | <a href="store/screenshots/mobile-preview/19-flashcard-review.png"><img src="store/screenshots/mobile-preview/19-flashcard-review.png" alt="Flashcard review" width="230"></a> | <a href="store/screenshots/mobile-preview/20-ai-coach.png"><img src="store/screenshots/mobile-preview/20-ai-coach.png" alt="AI coach demo conversation" width="230"></a> | <a href="store/screenshots/mobile-preview/23-sepia-theme.png"><img src="store/screenshots/mobile-preview/23-sepia-theme.png" alt="Sepia settings" width="230"></a> |
 
-See both galleries for the remaining modules, screen dimensions and regeneration instructions.
+See the galleries for the remaining modules, screen dimensions and regeneration instructions.
 
 ## Architecture
 
@@ -148,7 +153,7 @@ npm run test:e2e
 - GitHub Actions builds the Android debug APK and an unsigned AAB/APK release candidate after unit and browser tests pass. The candidate is checked for metadata, permissions, web payload integrity and 16 KiB alignment; it is not a signed or published release.
 - The emulator workflow installs the APK, walks through key screens and captures diagnostic screenshots on supported Android API levels. It uploads artifacts for review without writing directly to the repository.
 
-To regenerate the mobile gallery, install Playwright as described in the [gallery instructions](store/screenshots/mobile-preview/README.md), then run `npm run screenshots:modules`.
+To regenerate the mobile gallery, follow the [gallery instructions](store/screenshots/mobile-preview/README.md), then run `npm run screenshots:modules`. For the tablet previews, run `npm run screenshots:tablets`. The responsive UI test covers five viewport sizes and rotation.
 
 A successful APK build does not by itself mean every emulator scenario or the live Gemini integration has passed. Review individual workflow jobs and run the live Worker smoke test with a configured key before release:
 

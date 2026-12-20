@@ -36,7 +36,7 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Title, short and long description: `STORE_LISTING.md`
 - [ ] Icon: `store/icon-512.png` · Feature graphic: `store/feature-graphic.png` · Screenshots: `store/screenshots/`
 - [ ] Category: Education. Contact email and (if any) website.
-- [ ] Optional: 7- and 10-inch tablet screenshots (to be featured on tablets).
+- [ ] Tablet screenshots: browser previews in `store/screenshots/tablet-7/` and `store/screenshots/tablet-10/` are available. Run the manual emulator workflow with `capture_tablets` enabled, review the native Android captures, then select store screenshots.
 
 ## 4) Testing and release
 - [ ] Check the automated unsigned release artifact and `validation.json` (see [release validation](docs/RELEASE_VALIDATION.md)). Target API 36, minimum API 24, 16 KiB alignment verification.

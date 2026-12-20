@@ -10,6 +10,7 @@ The Android platform is bootstrapped from the npm lockfile, with the repository'
 | Build Sarmalix Android APK | `Sarmalix-unsigned-release-candidate` | Unsigned release AAB and aligned unsigned APK, validation.json, SHA256SUMS.txt |
 | Release Sarmalix (signed AAB + APK) | `Sarmalix-release` | Manually signed AAB and APK, validation.json, SHA256SUMS.txt |
 | Emulator test and screenshots | `emulator-api-29`, `emulator-api-34`, `emulator-api-36` | Device-flow reports and screenshots |
+| Emulator test and screenshots (manual, `capture_tablets`) | `android-tablet-7`, `android-tablet-10` | Android API 36 tablet-sized viewport screenshots and reports |
 
 Unsigned candidates are **not** installable or suitable for Play upload. Debug APKs use a debug signing key and should not be published. None of these workflows automatically submits an app to Google Play.
 
