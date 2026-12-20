@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   apk:
@@ -108,47 +108,3 @@ jobs:
         with:
           name: emulator-api-${{ matrix.api-level }}
           path: emulator-out/
-      - name: Publish API 36 module screenshots to repository
-        if: matrix.api-level == 36 && always() && github.event_name != 'pull_request'
-        run: |
-          mkdir -p store/screenshots/android-api36
-          declare -A captures=(
-            [01-karsilama.png]=01-welcome.png [02-odak.png]=02-focus.png
-            [02b-plan.png]=03-study-plan.png [03-dil.png]=04-language-studio.png
-            [04-sinav.png]=05-exam-tools.png [04b-denemeler.png]=06-mock-exams.png
-            [04c-yanlis-defteri.png]=07-mistake-notebook.png [05-kartlar.png]=08-flashcards.png
-            [05b-kart-cevap.png]=09-flashcard-review.png [06-ai-koc.png]=10-ai-coach.png
-            [07-ayarlar.png]=11-settings.png [08-zamanlayici.png]=12-focus-timer.png
-            [09-ayarlar-alt.png]=13-settings-advanced.png
-          )
-          for source in "${!captures[@]}"; do
-            if [ -f "emulator-out/$source" ]; then cp "emulator-out/$source" "store/screenshots/android-api36/${captures[$source]}"; fi
-          done
-          cat > store/screenshots/android-api36/README.md <<'EOF'
-          # Sarmalix Android UI screenshots
-
-          Captured from the actual Sarmalix Android APK on a Pixel 6 emulator (Android 16 / API 36) by the Emulator test and screenshots GitHub Actions workflow.
-
-          These are product UI captures, not illustrative mockups. Re-run the workflow after UI changes to refresh them.
-
-          | File | Module |
-          | --- | --- |
-          | 01-welcome.png | Onboarding |
-          | 02-focus.png | Focus dashboard |
-          | 03-study-plan.png | Weekly plan and topic tracking |
-          | 04-language-studio.png | Language learning |
-          | 05-exam-tools.png | Optical answer sheet |\n          | 06-mock-exams.png | Mock exam tracking and timer |\n          | 07-mistake-notebook.png | Mistake notebook |
-          | 08-flashcards.png | SM-2 flashcards |
-          | 09-flashcard-review.png | Flashcard review |
-          | 10-ai-coach.png | AI coach |
-          | 11-settings.png | Settings |
-          | 12-focus-timer.png | Focus timer |
-          | 13-settings-advanced.png | Advanced settings |
-          EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add store/screenshots/android-api36/
-          if ! git diff --cached --quiet; then
-            git commit -m "docs: refresh Android module screenshots"
-            git push
-          fi

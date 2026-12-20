@@ -31,25 +31,24 @@ Sarmalix combines exam planning, focused study sessions, spaced repetition, lang
 
 ## Screenshots
 
-The following gallery is generated from the actual Android application running in the Android 16 (API 36) emulator—not manually drawn UI mockups. The automated workflow refreshes the images after UI changes.
+Explore the actual Sarmalix interface, including populated study and exam workflows.
 
-**[Open the complete Android module screenshot gallery](store/screenshots/android-api36/README.md)**
+- **[Mobile UI gallery — 26 screenshots](store/screenshots/mobile-preview/README.md)** — real app web client rendered at phone size, with example study records and offline simulated AI responses.
+- **[Native Android gallery — 11 screenshots](store/screenshots/android-api36/README.md)** — actual Android 16 emulator captures from the APK, with run provenance and verification notes.
 
-| Focus dashboard | Weekly study plan |
-| --- | --- |
-| ![Focus dashboard](store/screenshots/android-api36/02-focus.png) | ![Study plan](store/screenshots/android-api36/03-study-plan.png) |
+| Focus & daily quests | Adaptive study plan | Topic lesson |
+| --- | --- | --- |
+| <a href="store/screenshots/mobile-preview/02-focus-dashboard.png"><img src="store/screenshots/mobile-preview/02-focus-dashboard.png" alt="Focus dashboard" width="230"></a> | <a href="store/screenshots/mobile-preview/05-weekly-plan.png"><img src="store/screenshots/mobile-preview/05-weekly-plan.png" alt="Study plan" width="230"></a> | <a href="store/screenshots/mobile-preview/07-topic-lesson.png"><img src="store/screenshots/mobile-preview/07-topic-lesson.png" alt="Topic lesson" width="230"></a> |
 
-| Language studio | Exam tools |
-| --- | --- |
-| ![Language studio](store/screenshots/android-api36/04-language-studio.png) | ![Exam tools](store/screenshots/android-api36/05-exam-tools.png) |
+| Language studio | Exam analytics | Mistake notebook |
+| --- | --- | --- |
+| <a href="store/screenshots/mobile-preview/11-language-studio.png"><img src="store/screenshots/mobile-preview/11-language-studio.png" alt="Language studio" width="230"></a> | <a href="store/screenshots/mobile-preview/15-mock-exams.png"><img src="store/screenshots/mobile-preview/15-mock-exams.png" alt="Mock exam analytics" width="230"></a> | <a href="store/screenshots/mobile-preview/16-mistake-notebook.png"><img src="store/screenshots/mobile-preview/16-mistake-notebook.png" alt="Mistake notebook" width="230"></a> |
 
-| Flashcards | AI coach |
-| --- | --- |
-| ![Flashcards](store/screenshots/android-api36/08-flashcards.png) | ![AI coach](store/screenshots/android-api36/10-ai-coach.png) |
+| SM-2 flashcards | AI coach | Theme and settings |
+| --- | --- | --- |
+| <a href="store/screenshots/mobile-preview/19-flashcard-review.png"><img src="store/screenshots/mobile-preview/19-flashcard-review.png" alt="Flashcard review" width="230"></a> | <a href="store/screenshots/mobile-preview/20-ai-coach.png"><img src="store/screenshots/mobile-preview/20-ai-coach.png" alt="AI coach demo conversation" width="230"></a> | <a href="store/screenshots/mobile-preview/23-sepia-theme.png"><img src="store/screenshots/mobile-preview/23-sepia-theme.png" alt="Sepia settings" width="230"></a> |
 
-| Settings | Focus timer |
-| --- | --- |
-| ![Settings](store/screenshots/android-api36/11-settings.png) | ![Focus timer](store/screenshots/android-api36/12-focus-timer.png) |
+See both galleries for the remaining modules, screen dimensions and regeneration instructions.
 
 ## Architecture
 
@@ -99,15 +98,23 @@ npm test
 
 To preview the web app, serve the `web/` directory with a local static HTTP server. Opening `web/index.html` directly via `file://` is not supported because browser storage, service workers and native capabilities require an appropriate origin.
 
-For Android:
+For Android, bootstrap the generated Capacitor platform on a fresh clone (this repository tracks a customized manifest rather than the full Gradle project):
 
 ```bash
+# Fresh clone bootstrap (Linux/macOS). Preserve the original Android folder.
+if [ ! -f android/gradlew ]; then
+  backup_dir=$(mktemp -d)
+  mv android "$backup_dir/android"
+  npx cap add android
+  cp "$backup_dir/android/app/src/main/AndroidManifest.xml" android/app/src/main/AndroidManifest.xml
+  cp -r resources/android/. android/app/src/main/res/
+fi
 npx cap sync android
 cd android
 ./gradlew assembleDebug
 ```
 
-On Windows PowerShell, run `.gradlew.bat assembleDebug` from the `android` directory.
+On Windows PowerShell, run `.\gradlew.bat assembleDebug` from the `android` directory.
 
 ## AI backend setup
 
@@ -136,7 +143,9 @@ npm run test:e2e
 - `npm test` runs core and Worker unit tests.
 - `npm run test:e2e` runs browser-based UI, timer and study-flow tests (Playwright must be installed).
 - GitHub Actions builds the Android debug APK after unit and browser tests pass.
-- The manual emulator workflow installs the APK, walks through key screens and captures diagnostic screenshots on supported Android API levels.
+- The emulator workflow installs the APK, walks through key screens and captures diagnostic screenshots on supported Android API levels. It uploads artifacts for review without writing directly to the repository.
+
+To regenerate the mobile gallery, install Playwright as described in the [gallery instructions](store/screenshots/mobile-preview/README.md), then run `npm run screenshots:modules`.
 
 A successful APK build does not by itself mean every emulator scenario or the live Gemini integration has passed. Review individual workflow jobs and run the live Worker smoke test with a configured key before release:
 

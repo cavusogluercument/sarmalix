@@ -81,12 +81,10 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1
 
-if wait_text "hoş geldin" 45; then pass "App launched, welcome screen appeared"; else warn "Welcome screen did not appear (content may have loaded late)"; fi
-sleep 1; shot 01-karsilama
+if wait_text "hoş geldin" 45; then pass "App launched, welcome screen appeared"; sleep 1; shot 01-karsilama; else fail "Welcome screen did not appear"; fi
 
 if tap_text "Başla" --exact; then pass "Welcome dismissed with 'Başla'"; else fail "'Başla' button not found"; fi
-if wait_text "Odak Zamanlayıcı" 15; then pass "Focus screen loaded"; else fail "Focus screen did not load"; fi
-sleep 1; shot 02-odak
+if wait_text "Odak Zamanlayıcı" 15; then pass "Focus screen loaded"; sleep 1; shot 02-odak; else fail "Focus screen did not load"; fi
 
 # Status bar overlap check (edge-to-edge)
 dump
@@ -101,31 +99,29 @@ fi
 # --- Tabs
 check_tab() { # <button> <file> <expected text>
   if tap_text "$1" --bottom; then
-    if wait_text "$3" 10; then pass "Tab '$1' opened"; else fail "Tab '$1' was tapped but '$3' did not appear"; fi
+    if wait_text "$3" 10; then pass "Tab '$1' opened"; sleep 1; shot "$2"; else fail "Tab '$1' was tapped but '$3' did not appear"; fi
   else fail "'$1' not found in the bottom nav"; fi
-  sleep 1; shot "$2"
 }
 check_tab "Plan"     02b-plan    "Hedef Yolun"
 check_tab "Dil"      03-dil      "Dil Öğrenme Stüdyosu"
 check_tab "Sınav"    04-sinav    "Dijital Optik Form"
 
 # Capture the additional exam sub-modules as independent product screens.
-if tap_text "Denemeler" --exact; then
-  if wait_text "Deneme Gelişimin" 10; then pass "Mock-exam module opened"; else warn "Mock-exam heading was not detected"; fi
-  sleep 1; shot 04b-denemeler
-else warn "Mock-exam sub-tab not found"; fi
-if tap_text "Yanlış Defteri" --exact; then
-  if wait_text "Yanlış Defteri" 10; then pass "Mistake notebook module opened"; else warn "Mistake notebook heading was not detected"; fi
-  sleep 1; shot 04c-yanlis-defteri
-else warn "Mistake notebook sub-tab not found"; fi
-tap_text "Optik" --exact >/dev/null 2>&1 || true
+# Chips can expose both emoji and text in their accessibility labels. Require
+# distinctive content after tapping rather than accepting the chip itself.
+if tap_text "Denemeler"; then
+  if wait_text "Deneme Gelişimin" 10; then pass "Mock-exam module opened"; sleep 1; shot 04b-denemeler; else fail "Mock-exam heading was not detected"; fi
+else fail "Mock-exam sub-tab not found"; fi
+if tap_text "Yanlış Defteri"; then
+  if wait_text "Yeni Yanlış Ekle" 10; then pass "Mistake notebook module opened"; sleep 1; shot 04c-yanlis-defteri; else fail "Mistake notebook content was not detected"; fi
+else fail "Mistake notebook sub-tab not found"; fi
+tap_text "Optik" >/dev/null 2>&1 || true
 
 check_tab "Kartlar"  05-kartlar  "SM-2 Kartlar"
 
 if tap_text "Cevabı görmek"; then
-  if wait_text "Ne kadar hatırladın" 8; then pass "Card flipped, rating buttons appeared"; else fail "Card could not be flipped"; fi
+  if wait_text "Ne kadar hatırladın" 8; then pass "Card flipped, rating buttons appeared"; sleep 1; shot 05b-kart-cevap; else fail "Card could not be flipped"; fi
 else warn "Card area not found (the deck may have no cards)"; fi
-sleep 1; shot 05b-kart-cevap
 
 check_tab "AI Koç"   06-ai-koc   "AI Kişisel Eğitim Koçu"
 check_tab "Ayarlar"  07-ayarlar  "Temalar"
@@ -137,8 +133,7 @@ if tap_text "Odak" --bottom; then
   if tap_text "Başlat" --exact; then
     sleep 4; T1=""
     for i in 1 2 3 4 5; do dump; T1=$($UI text "$XML" '^[0-9][0-9]:[0-9][0-9]$' || echo ""); [ -n "$T1" ] && break; sleep 1; done
-    shot 08-zamanlayici
-    if [ -n "$T0" ] && [ -n "$T1" ] && [ "$T0" != "$T1" ]; then pass "Timer is running ($T0 → $T1)"; else fail "Timer did not advance ($T0 → $T1)"; texts 30; fi
+    if [ -n "$T0" ] && [ -n "$T1" ] && [ "$T0" != "$T1" ]; then pass "Timer is running ($T0 → $T1)"; shot 08-zamanlayici; else fail "Timer did not advance ($T0 → $T1)"; texts 30; fi
     tap_text "Duraklat" --exact >/dev/null && pass "Timer paused" || warn "'Duraklat' not found"
   else fail "'Başlat' not found"; fi
 else fail "Could not return to the 'Odak' tab"; fi
@@ -150,7 +145,7 @@ for i in 1 2 3 4 5; do
   adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 1
   dump; $UI has "$XML" "Gizlilik Politikası" && break
 done
-shot 09-ayarlar-alt
+if wait_text "Gizlilik Politikası" 4; then shot 09-ayarlar-alt; else fail "Advanced settings were not reached"; fi
 if tap_text "Gizlilik Politikası"; then
   sleep 4; shot 10-gizlilik-baglantisi
   FOCUS=$(adb shell dumpsys window | grep -m1 mCurrentFocus | tr -d '\r')
