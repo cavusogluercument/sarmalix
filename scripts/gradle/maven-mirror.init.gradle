@@ -1,0 +1,19 @@
+// Redirect Maven Central only; leave Google Maven and the Gradle Plugin Portal unchanged.
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def useCentralMirror = { repositories ->
+    repositories.withType(MavenArtifactRepository).all { repo ->
+        if (repo.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+            repo.url = java.net.URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
+    }
+}
+// Both project dependencies AND buildscript classpaths (AGP, Google services).
+gradle.beforeProject { project ->
+    useCentralMirror(project.buildscript.repositories)
+    useCentralMirror(project.repositories)
+}
+gradle.beforeSettings { settings ->
+    useCentralMirror(settings.pluginManagement.repositories)
+    useCentralMirror(settings.dependencyResolutionManagement.repositories)
+}

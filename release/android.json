@@ -1,0 +1,16 @@
+{
+  "versionCode": 3,
+  "minSdk": 24,
+  "targetSdk": 36,
+  "requiredPermissions": [
+    "android.permission.INTERNET",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.VIBRATE"
+  ],
+  "optionalPermissions": [
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.WAKE_LOCK",
+    "com.ercument.sarmalix.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ]
+}

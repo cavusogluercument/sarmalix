@@ -9,7 +9,8 @@
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",
     "test:e2e": "node tests/e2e/ui.e2e.js && node tests/e2e/clock.e2e.js && node tests/e2e/study.e2e.js && node tests/e2e/privacy.e2e.js",
-    "screenshots:modules": "node scripts/capture_module_gallery.js"
+    "screenshots:modules": "node scripts/capture_module_gallery.js",
+    "android:prepare": "node scripts/prepare_android.js"
   },
   "dependencies": {
     "@capacitor-community/in-app-review": "^8.0.0",
@@ -23,5 +24,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
   }
 }

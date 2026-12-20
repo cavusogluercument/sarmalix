@@ -39,7 +39,9 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Optional: 7- and 10-inch tablet screenshots (to be featured on tablets).
 
 ## 4) Testing and release
-- [ ] Run the release workflow (`Release Sarmalix`) and upload the **AAB** to Play Console. Accept Play App Signing.
+- [ ] Check the automated unsigned release artifact and `validation.json` (see [release validation](docs/RELEASE_VALIDATION.md)). Target API 36, minimum API 24, 16 KiB alignment verification.
+- [ ] Verify that the versionCode in `release/android.json` (or the workflow override) exceeds every previous Play upload. The baseline is 3; it is not a Play Console lookup.
+- [ ] Configure the four repository signing secrets, run the manual release workflow (`Release Sarmalix`), and verify the signed artifact. Upload the **signed AAB** to Play Console. Accept Play App Signing.
 - [ ] New personal developer accounts may need a **closed test** before production (a number of testers for a number of days). Check the current requirement in the Console and set up the test group in advance.
 - [ ] The focus-end notification can be delayed by a few minutes by Android battery saving (Doze). Exact-alarm permissions (SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM) are explicitly removed from the merged manifest and the plugin uses inexact delivery. The remaining time is always correct when the app is opened. Measure the delay on a phone; if unacceptable, consider justifying the permission to Play.
 - [ ] Try it on a real phone: speech recognition, daily reminder, focus-end notification, the AI flow, the error message when quota is exhausted, backup export/import.

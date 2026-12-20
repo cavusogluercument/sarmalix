@@ -1,0 +1,50 @@
+# Android release validation
+
+The Android platform is bootstrapped from the npm lockfile, with the repository's manifest and Android resource overlays. The version name comes from `package.json`; the minimum SDK, target SDK, versionCode baseline and permission policy come from `release/android.json`.
+
+## Artifacts
+
+| Workflow | Artifact | Purpose |
+| --- | --- | --- |
+| Build Sarmalix Android APK | `Sarmalix-debug-apk` | Installable debug APK |
+| Build Sarmalix Android APK | `Sarmalix-unsigned-release-candidate` | Unsigned release AAB and aligned unsigned APK, validation.json, SHA256SUMS.txt |
+| Release Sarmalix (signed AAB + APK) | `Sarmalix-release` | Manually signed AAB and APK, validation.json, SHA256SUMS.txt |
+| Emulator test and screenshots | `emulator-api-29`, `emulator-api-34`, `emulator-api-36` | Device-flow reports and screenshots |
+
+Unsigned candidates are **not** installable or suitable for Play upload. Debug APKs use a debug signing key and should not be published. None of these workflows automatically submits an app to Google Play.
+
+## Build locally
+
+Use Node 22+, Java 21 and Android SDK API 36 (including current Android Build Tools).
+
+```bash
+npm ci
+npm test
+python3 -m unittest discover -s tests -p 'test_release*.py'
+npm run android:prepare
+cd android
+./gradlew --init-script ../scripts/gradle/maven-mirror.init.gradle assembleDebug bundleRelease assembleRelease
+```
+
+The preparation script preserves the existing Android stub in an ignored backup on initial generation, restores its custom manifest, copies the resource overlays and syncs Capacitor. It sets the same version in all build types. Maven Central is redirected to its Google-hosted HTTPS mirror, including Gradle's buildscript classpath repositories. Google Maven itself is not modified.
+
+## Verification gates
+
+The unsigned and signed release workflows use a checksum-pinned bundletool 1.18.3 and Android SDK build tools to check:
+
+- AAB structural validity, matching application ID, version name, versionCode and SDK values.
+- APK and AAB permissions against the same allowlist; unexpected or missing permissions fail the build.
+- AAB base manifest backup disabled, both backup exclusion rules declared and cleartext traffic disabled.
+- All tracked web runtime files packaged byte-for-byte from the source.
+- ZIP integrity, APK 16 KiB alignment and native-library ELF segment alignment if native binaries exist. AAB uncompressed native libraries must request 16 KiB alignment.
+- SHA-256 checksums for artifact transfer integrity; signed workflow additionally verifies APK and AAB signatures.
+
+These checks do not replace physical device testing, the Google Play pre-launch report or live Worker integration tests.
+
+## Signed release
+
+In GitHub repository Settings → Secrets and variables → Actions, configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Use the existing Play upload key if the app has already been registered. Never commit or send the keystore/passwords in chat. The signing step exposes secrets only to its process and deletes the transient keystore on exit.
+
+Run **Release Sarmalix (signed AAB + APK)** manually. The initial baseline versionCode is 3; if any previous Play upload used code 3 or higher, enter a strictly higher code (and update the baseline for the next source release). The workflow does not query Play Console. Only upload the verified signed AAB after reviewing the current Play checklist and testing the actual APK.
+
+Official references: [target API requirements](https://developer.android.com/google/play/requirements/target-sdk), [16 KiB page size support](https://developer.android.com/guide/practices/page-sizes), [zipalign](https://developer.android.com/tools/zipalign), [bundletool](https://developer.android.com/tools/bundletool).

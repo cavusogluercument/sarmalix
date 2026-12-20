@@ -92,7 +92,7 @@ Requirements: Node.js 22+, npm and (for Android builds) Java 21 plus Android SDK
 ```bash
 git clone https://github.com/cavusogluercument/sarmalix.git
 cd sarmalix
-npm install
+npm ci
 npm test
 ```
 
@@ -101,20 +101,12 @@ To preview the web app, serve the `web/` directory with a local static HTTP serv
 For Android, bootstrap the generated Capacitor platform on a fresh clone (this repository tracks a customized manifest rather than the full Gradle project):
 
 ```bash
-# Fresh clone bootstrap (Linux/macOS). Preserve the original Android folder.
-if [ ! -f android/gradlew ]; then
-  backup_dir=$(mktemp -d)
-  mv android "$backup_dir/android"
-  npx cap add android
-  cp "$backup_dir/android/app/src/main/AndroidManifest.xml" android/app/src/main/AndroidManifest.xml
-  cp -r resources/android/. android/app/src/main/res/
-fi
-npx cap sync android
+npm run android:prepare
 cd android
-./gradlew assembleDebug
+./gradlew --init-script ../scripts/gradle/maven-mirror.init.gradle assembleDebug
 ```
 
-On Windows PowerShell, run `.\gradlew.bat assembleDebug` from the `android` directory.
+On Windows PowerShell, run `npm run android:prepare` from the repository root, then `.\gradlew.bat --init-script ../scripts/gradle/maven-mirror.init.gradle assembleDebug` from the `android` directory. Preparation preserves the manifest and saves the original partial Android folder in an ignored backup directory. API 24 is the minimum; API 36 is the compile/target SDK.
 
 ## Privacy by design
 
@@ -147,12 +139,13 @@ Keep provider keys on the Worker. Never commit API keys or private tokens to the
 
 ```bash
 npm test
+npx playwright install chromium
 npm run test:e2e
 ```
 
 - `npm test` runs core and Worker unit tests.
-- `npm run test:e2e` runs browser-based UI, timer and study-flow tests (Playwright must be installed).
-- GitHub Actions builds the Android debug APK after unit and browser tests pass.
+- `npm run test:e2e` runs browser-based UI, timer and study-flow tests (install Chromium once using the command above).
+- GitHub Actions builds the Android debug APK and an unsigned AAB/APK release candidate after unit and browser tests pass. The candidate is checked for metadata, permissions, web payload integrity and 16 KiB alignment; it is not a signed or published release.
 - The emulator workflow installs the APK, walks through key screens and captures diagnostic screenshots on supported Android API levels. It uploads artifacts for review without writing directly to the repository.
 
 To regenerate the mobile gallery, install Playwright as described in the [gallery instructions](store/screenshots/mobile-preview/README.md), then run `npm run screenshots:modules`.
@@ -165,7 +158,7 @@ GEMINI_API_KEY=your_key node worker/smoke.mjs
 
 ## Release
 
-The repository provides separate workflows for debug APK builds, signed release bundles and emulator walkthroughs. A signed release requires the Android signing secrets documented in [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md).
+The repository provides separate workflows for debug APK builds, signed release bundles and emulator walkthroughs. The automated candidate does not require signing secrets. A signed release requires the Android signing secrets documented in [PLAY_CHECKLIST.md](PLAY_CHECKLIST.md). See [release validation](docs/RELEASE_VALIDATION.md) for artifact names, version policy and verification commands.
 
 Before publishing, complete the privacy disclosures, Data safety form, content-rating questionnaire, store listing and real-device verification. Google Play policies and Gemini service terms can change; verify them in their respective consoles at release time.
 

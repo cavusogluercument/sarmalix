@@ -4,20 +4,9 @@
 "use strict";
 const { execFileSync } = require("node:child_process");
 
-const REQUIRED = [
-  "android.permission.INTERNET",
-  "android.permission.RECORD_AUDIO",
-  "android.permission.POST_NOTIFICATIONS",
-  "android.permission.VIBRATE"
-];
-const ALLOWED = new Set([
-  ...REQUIRED,
-  // Local notification scheduling and restoring reminders after reboot.
-  "android.permission.RECEIVE_BOOT_COMPLETED",
-  "android.permission.WAKE_LOCK",
-  // AndroidX's signature-protected internal receiver permission.
-  "com.ercument.sarmalix.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-]);
+const policy = require("../release/android.json");
+const REQUIRED = policy.requiredPermissions;
+const ALLOWED = new Set([...REQUIRED, ...policy.optionalPermissions]);
 
 function parsePermissions(output) {
   const lines = String(output).split(/\r?\n/);

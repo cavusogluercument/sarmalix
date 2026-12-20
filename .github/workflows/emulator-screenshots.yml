@@ -9,6 +9,10 @@ on:
       - "scripts/emulator/**"
       - "resources/android/**"
       - "package.json"
+      - "package-lock.json"
+      - "release/android.json"
+      - "scripts/prepare_android.js"
+      - "scripts/gradle/**"
       - "scripts/audit_android_permissions.js"
       - ".github/workflows/emulator-screenshots.yml"
   pull_request:
@@ -18,6 +22,10 @@ on:
       - "scripts/emulator/**"
       - "resources/android/**"
       - "package.json"
+      - "package-lock.json"
+      - "release/android.json"
+      - "scripts/prepare_android.js"
+      - "scripts/gradle/**"
       - "scripts/audit_android_permissions.js"
       - ".github/workflows/emulator-screenshots.yml"
 
@@ -36,37 +44,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - run: npm install
-      - name: Ensure Android platform exists
-        run: |
-          if [ ! -f "android/gradlew" ]; then
-            cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
-            rm -rf android
-            npx cap add android
-            cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
-          fi
-      - run: cp -r resources/android/. android/app/src/main/res/
-      - run: npx cap sync android
-      - run: chmod +x android/gradlew
-      - name: Use Google Maven Central Mirror
-        run: |
-          mkdir -p ~/.gradle
-          cat << 'EOF2' > ~/.gradle/init.gradle
-          allprojects {
-            repositories {
-              all { ArtifactRepository repo ->
-                if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org")) {
-                  repo.url = "https://maven-central.storage-download.googleapis.com/maven2/"
-                }
-              }
-            }
-          }
-          EOF2
-      - run: cd android && ./gradlew assembleDebug
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund
+      - run: npm run android:prepare
+      - run: cd android && ./gradlew --init-script ../scripts/gradle/maven-mirror.init.gradle assembleDebug
       - name: Audit packaged Android permissions
         run: |
           BT=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)
