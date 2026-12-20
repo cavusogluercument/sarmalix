@@ -108,6 +108,18 @@ check_tab() { # <button> <file> <expected text>
 check_tab "Plan"     02b-plan    "Hedef Yolun"
 check_tab "Dil"      03-dil      "Dil Öğrenme Stüdyosu"
 check_tab "Sınav"    04-sinav    "Dijital Optik Form"
+
+# Capture the additional exam sub-modules as independent product screens.
+if tap_text "Denemeler" --exact; then
+  if wait_text "Deneme Gelişimin" 10; then pass "Mock-exam module opened"; else warn "Mock-exam heading was not detected"; fi
+  sleep 1; shot 04b-denemeler
+else warn "Mock-exam sub-tab not found"; fi
+if tap_text "Yanlış Defteri" --exact; then
+  if wait_text "Yanlış Defteri" 10; then pass "Mistake notebook module opened"; else warn "Mistake notebook heading was not detected"; fi
+  sleep 1; shot 04c-yanlis-defteri
+else warn "Mistake notebook sub-tab not found"; fi
+tap_text "Optik" --exact >/dev/null 2>&1 || true
+
 check_tab "Kartlar"  05-kartlar  "SM-2 Kartlar"
 
 if tap_text "Cevabı görmek"; then
