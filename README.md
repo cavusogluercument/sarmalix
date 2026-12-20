@@ -45,11 +45,11 @@ The following gallery is generated from the actual Android application running i
 
 | Flashcards | AI coach |
 | --- | --- |
-| ![Flashcards](store/screenshots/android-api36/06-flashcards.png) | ![AI coach](store/screenshots/android-api36/08-ai-coach.png) |
+| ![Flashcards](store/screenshots/android-api36/08-flashcards.png) | ![AI coach](store/screenshots/android-api36/10-ai-coach.png) |
 
 | Settings | Focus timer |
 | --- | --- |
-| ![Settings](store/screenshots/android-api36/09-settings.png) | ![Focus timer](store/screenshots/android-api36/10-focus-timer.png) |
+| ![Settings](store/screenshots/android-api36/11-settings.png) | ![Focus timer](store/screenshots/android-api36/12-focus-timer.png) |
 
 ## Architecture
 
