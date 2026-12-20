@@ -1,5 +1,9 @@
 name: Build Sarmalix Android APK
 
+concurrency:
+  group: sarmalix-android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ main, master ]
