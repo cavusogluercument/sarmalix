@@ -18,10 +18,10 @@ Sarmalix puts everything you need for exams such as KPSS, YKS, YDS and ALES in o
 🃏 Smart cards: scientifically spaced repetition with SM-2. The app tells you what to study today
 🗣️ Language studio: shadowing for pronunciation, word matching, daily reading
 📝 Optical sheet: enter the answer key and see your net score instantly
-✨ AI coach: solve questions, summarize from a photo, generate cards, practice English, get a weekly plan (free, with a daily allowance; add your own free Gemini key for near-unlimited use)
-🔒 No account, no ads. Your data stays on your device. If you use the AI Coach, the text you write is sent to Google Gemini, so do not enter personal information. AI replies can be wrong.
+✨ AI coach: solve questions, summarize from a photo, generate cards, practice English, get a weekly plan (optional; availability, quotas and costs depend on the connected service)
+🔒 No account, no ads. Study records are stored locally. Optional AI requests send submitted text and images to the configured Worker and Google Gemini with your consent. You can withdraw consent and delete local data in Settings. Do not enter sensitive information; AI replies can be wrong.
 
-**Category:** Education · **Content rating:** Everyone
+**Category:** Education · **Content rating:** Complete the Play Console questionnaire
 **Permission declarations:** Microphone (voice input/pronunciation), Notifications (focus end and daily reminder)
 
 ## Türkçe (default)
@@ -40,8 +40,8 @@ Sarmalix; KPSS, YKS, YDS ve ALES gibi sınavlara hazırlanırken ihtiyacın olan
 🃏 Akıllı kartlar: SM-2 ile bilimsel aralıklı tekrar. Bugün ne çalışacağını uygulama söyler
 🗣️ Dil stüdyosu: Gölgeleme ile telaffuz, kelime eşleştirme, günlük okuma
 📝 Optik form: Cevap anahtarı gir, netini anında gör
-✨ AI koç: Soru çöz, fotoğraftan özet çıkar, kart üret, İngilizce konuş, haftalık program al (ücretsiz, günlük hak; istersen kendi ücretsiz Gemini anahtarınla sınırsıza yakın)
-🔒 Hesap yok, reklam yok. Verilerin cihazında kalır. AI Koç'u kullanırsan yazdığın metin Google Gemini'ye gönderilir; kişisel bilgi yazma. AI yanıtları hatalı olabilir.
+✨ AI koç: Soru çöz, fotoğraftan özet çıkar, kart üret, İngilizce konuş, haftalık program al (isteğe bağlı; erişim, kota ve ücretlendirme bağlı hizmete göre değişir)
+🔒 Hesap yok, reklam yok. Çalışma kayıtların cihazında saklanır. AI kullanırsan gönderdiğin metin ve görseller, onayınla yapılandırılan Worker ve Google Gemini'ye iletilir. Onayını geri çekebilir veya cihazdaki verilerini silebilirsin. Hassas bilgi gönderme; AI yanıtları hatalı olabilir.
 
 ## Assets
 Ready in `store/`: `icon-512.png` (store icon), `feature-graphic.png` (1024x500), `screenshots/phone-*.png` (1080x1920, 8 files).

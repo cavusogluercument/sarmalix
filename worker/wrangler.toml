@@ -16,7 +16,7 @@ GLOBAL_DAILY_CAP = "600"
 #   npx wrangler secret put GEMINI_API_KEY
 #   npx wrangler secret put APP_TOKEN        (optional; must match the "Access Key" in the app)
 
-# For persistent quota and report storage (recommended; otherwise quota lives in isolate memory):
+# Persistent quota and report storage: QUOTA otherwise uses isolate memory; REPORTS is required to accept reports.
 #   npx wrangler kv namespace create QUOTA      -> put the printed id below
 #   npx wrangler kv namespace create REPORTS
 # [[kv_namespaces]]

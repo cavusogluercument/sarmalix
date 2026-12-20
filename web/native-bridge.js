@@ -1,6 +1,19 @@
 // Sarmalix Native Bridge (Capacitor Android + Web yedeği)
 (function () {
   var DAILY_ID = 9001;
+  // Invalidate pending permission checks synchronously, then serialize plugin
+  // operations per notification ID so a pause/reset cannot resurrect an alarm.
+  var revisions = new Map(), queues = new Map();
+  function nextRevision(id) {
+    var n = (revisions.get(id) || 0) + 1;
+    revisions.set(id, n);
+    return n;
+  }
+  function enqueue(id, fn) {
+    var work = (queues.get(id) || Promise.resolve()).catch(function () {}).then(fn);
+    queues.set(id, work);
+    return work.finally(function () { if (queues.get(id) === work) queues.delete(id); });
+  }
 
   function plugins() { return (window.Capacitor && window.Capacitor.Plugins) || {}; }
 
@@ -25,24 +38,30 @@
       return perm.display === "granted";
     },
 
-    /** Schedules a notification for a given time. Returns true on success. */
+    /** Schedules an inexact notification. Returns true on success. */
     async schedule(id, title, body, at) {
+      var revision = nextRevision(id);
       try {
-        if (this.isNative() && plugins().LocalNotifications) {
-          if (!(await this._ensureNotifyPermission())) return false;
-          await plugins().LocalNotifications.schedule({
-            notifications: [{ id: id, title: title, body: body, schedule: { at: at, allowWhileIdle: true } }]
+        var L = plugins().LocalNotifications;
+        if (this.isNative() && L && await this._ensureNotifyPermission()) {
+          return await enqueue(id, async function () {
+            if (revisions.get(id) !== revision) return false;
+            await L.schedule({
+              notifications: [{ id: id, title: title, body: body, isExactNotification: false, schedule: { at: at, allowWhileIdle: true } }]
+            });
+            return revisions.get(id) === revision;
           });
-          return true;
         }
       } catch (e) { console.warn("Notification scheduling error:", e); }
       return false;
     },
 
     async cancel(id) {
+      nextRevision(id);
       try {
-        if (this.isNative() && plugins().LocalNotifications) {
-          await plugins().LocalNotifications.cancel({ notifications: [{ id: id }] });
+        var L = plugins().LocalNotifications;
+        if (this.isNative() && L) {
+          await enqueue(id, function () { return L.cancel({ notifications: [{ id: id }] }); });
         }
       } catch (e) { console.warn("Notification cancel error:", e); }
     },
@@ -54,23 +73,28 @@
           return this.schedule(Math.floor(Date.now() % 100000) + 100, title, body, new Date(Date.now() + 500));
         }
         if ("Notification" in window) {
-          var p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+          var p = Notification.permission; // never interrupt a completed browser session with a permission prompt
           if (p === "granted") { new Notification(title, { body: body }); return true; }
         }
       } catch (e) { console.warn("Notification error:", e); }
       return false;
     },
 
-    /** Reminder repeating at the same time every day. Works only in the Android app. */
+    /** Reminder repeating at the same time every day, with inexact delivery. */
     async scheduleDaily(hour, minute, title, body) {
+      var revision = nextRevision(DAILY_ID);
       try {
-        if (this.isNative() && plugins().LocalNotifications) {
-          if (!(await this._ensureNotifyPermission())) return false;
-          await this.cancel(DAILY_ID);
-          await plugins().LocalNotifications.schedule({
-            notifications: [{ id: DAILY_ID, title: title, body: body, schedule: { on: { hour: hour, minute: minute }, allowWhileIdle: true } }]
+        var L = plugins().LocalNotifications;
+        if (this.isNative() && L && await this._ensureNotifyPermission()) {
+          return await enqueue(DAILY_ID, async function () {
+            if (revisions.get(DAILY_ID) !== revision) return false;
+            await L.cancel({ notifications: [{ id: DAILY_ID }] });
+            if (revisions.get(DAILY_ID) !== revision) return false;
+            await L.schedule({
+              notifications: [{ id: DAILY_ID, title: title, body: body, isExactNotification: false, schedule: { on: { hour: hour, minute: minute }, allowWhileIdle: true } }]
+            });
+            return revisions.get(DAILY_ID) === revision;
           });
-          return true;
         }
       } catch (e) { console.warn("Daily reminder error:", e); }
       return false;

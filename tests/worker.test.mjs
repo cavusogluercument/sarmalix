@@ -137,13 +137,20 @@ test("quota is kept in KV when KV is bound", async () => {
 test("/report: stores, rejects empty content, needs no Gemini key", async () => {
   const logs = []; const origLog = console.log; console.log = (...a) => logs.push(a.join(" "));
   const saved = new Map();
+  let ttl;
   try {
     const url = "https://w.example/report";
     const rq = (b, ip) => new Request(url, { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip }, body: JSON.stringify(b) });
-    const ok = await worker.fetch(rq({ mode: "qa", reply: "kötü yanıt", reason: "yanlış" }, "10.0.0.1"), { REPORTS: { put: async (k, v) => saved.set(k, v) } });
+    const ok = await worker.fetch(rq({ mode: "qa", reply: "kötü yanıt", reason: "yanlış" }, "10.0.0.1"), { REPORTS: { put: async (k, v, opts) => { saved.set(k, v); ttl = opts.expirationTtl; } } });
     assert.equal(ok.status, 200);
-    assert.ok(logs.some((l) => l.startsWith("SARMALIX_REPORT") && l.includes("kötü yanıt")));
+    assert.equal(logs.length, 0);
     assert.equal(saved.size, 1);
+    assert.equal(ttl, 60 * 60 * 24 * 90);
+    const stored = JSON.parse([...saved.values()][0]);
+    assert.equal(stored.reply, "kötü yanıt");
+    assert.equal(Object.hasOwn(stored, "who"), false);
+    assert.equal((await worker.fetch(rq({ reply: "no KV" }, "10.0.0.3"), {})).status, 503);
+    assert.equal((await worker.fetch(rq({ reply: "failed KV" }, "10.0.0.4"), { REPORTS: { put: async () => { throw new Error("unavailable"); } } })).status, 503);
     assert.equal((await worker.fetch(rq({ reply: "  " }, "10.0.0.2"), {})).status, 400);
   } finally { console.log = origLog; }
 });

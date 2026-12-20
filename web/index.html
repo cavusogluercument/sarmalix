@@ -282,7 +282,7 @@
     <section id="tab-ai" class="tab-panel" role="tabpanel" aria-labelledby="nav-ai">
       <div class="card">
         <h2>AI Kişisel Eğitim Koçu</h2>
-        <p class="sub">Google Gemini ile çalışır ve ücretsizdir. Yanıtlar hatalı olabilir; önemli bilgileri doğrula. Kişisel bilgi yazma.</p>
+        <p class="sub">İsteğe bağlı Google Gemini bağlantısı. Kullanım kotası ve sağlayıcı koşulları geçerlidir. Yanıtları doğrula; kişisel bilgi yazma.</p>
         <div id="aiQuota" class="sub" aria-live="polite"></div>
         <label for="aiMode" class="sr-only">Mod</label>
         <select id="aiMode">
@@ -358,7 +358,7 @@
         <p class="sub">Varsayılan olarak Sarmalix'in AI hizmeti kullanılır. Kendi Cloudflare Worker'ını kullanmak istersen adresini gir, boş bırakırsan varsayılan kullanılır.</p>
         <label for="geminiKey">Kendi Gemini Anahtarın (isteğe bağlı)</label>
         <input id="geminiKey" type="password" placeholder="Google AI Studio'dan ücretsiz alınır" autocomplete="off" />
-        <p class="sub" style="margin-top:4px;">Günlük ücretsiz hakkın dolarsa kendi anahtarınla sınırsıza yakın devam edebilirsin: aistudio.google.com → "Get API key". Anahtar yalnızca bu cihazda saklanır, yedeğe yazılmaz.</p>
+        <p class="sub" style="margin-top:4px;">Kendi anahtarını kullanırsan sağlayıcının kotası ve ücretlendirme koşulları geçerlidir. Anahtar cihazda saklanır; AI isteğinde seçilen Worker’a gönderilir, JSON yedeğine yazılmaz.</p>
         <label for="workerUrl">Kendi Worker Adresin (isteğe bağlı)</label>
         <input id="workerUrl" type="url" placeholder="https://sarmalix-worker.<hesap>.workers.dev" autocomplete="off" />
         <label for="appToken">Erişim Anahtarı (isteğe bağlı)</label>
@@ -369,7 +369,13 @@
         </div>
         <div id="settingsMsg" class="sub" style="margin-top:6px;" aria-live="polite"></div>
 
+        <h3>Gizlilik</h3>
+        <p class="sub" id="aiConsentStatus" aria-live="polite"></p>
+        <button class="secondary block" id="revokeAIConsent" data-action="ai-revoke-consent">AI Veri Paylaşımı Onayını Geri Çek</button>
+        <p class="sub" style="margin-top:8px;">AI kullanımı isteğe bağlıdır. Rehber, konum ve SMS izinleri istenmez. Onayı geri çekmek yeni AI istekleri için tekrar onay gerektirir.</p>
+
         <h3>Yedekleme</h3>
+        <p class="sub">JSON yedeği kişisel çalışma notlarını içerebilir. Güvenli bir yerde sakla; bağlantı adresi, erişim anahtarları ve AI onayı aktarılmaz.</p>
         <div class="row">
           <button class="secondary" data-action="backup-export">⬇️ JSON İndir</button>
           <label style="margin:0;padding:10px 12px;border-radius:12px;cursor:pointer;display:inline-block;border:1px solid var(--border);color:var(--text);background:var(--card-2);font-size:13px;font-weight:700;">
@@ -382,7 +388,7 @@
           <a class="link-btn" id="privacyLink" href="https://cavusogluercument.github.io/sarmalix/privacy.html" target="_blank" rel="noopener">🔒 Gizlilik Politikası</a>
           <a class="link-btn" id="feedbackLink" href="https://github.com/cavusogluercument/sarmalix/issues" target="_blank" rel="noopener">💬 Geri Bildirim / Hata</a>
         </div>
-        <p class="sub" style="margin-top:10px;">Sarmalix <span id="appVersion"></span> • Verilerin yalnızca bu cihazda saklanır.</p>
+        <p class="sub" style="margin-top:10px;">Sarmalix <span id="appVersion"></span> • Çalışma kayıtların cihazında saklanır; AI istekleri ve raporlar isteğe bağlı olarak gönderilir.</p>
       </div>
     </section>
   </main>

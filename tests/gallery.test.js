@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, "..");
 
 test("module galleries contain every linked PNG at the expected dimensions", () => {
   for (const [folder, count, width, height] of [
-    ["mobile-preview", 26, 780, 1688],
+    ["mobile-preview", 27, 780, 1688],
     ["android-api36", 11, 1080, 2400],
   ]) {
     const dir = path.join(root, "store", "screenshots", folder);

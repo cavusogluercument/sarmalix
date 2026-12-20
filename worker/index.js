@@ -267,11 +267,14 @@ async function handleReport(request, env) {
     reason: String(body.reason || "").slice(0, 300),
     reply: body.reply.slice(0, 4000),
     prompt: String(body.prompt || "").slice(0, 2000),
-    who: identity(request),
   };
-  console.log("SARMALIX_REPORT " + JSON.stringify(record)); // wrangler tail / Workers Logs
-  if (env.REPORTS) {
-    await env.REPORTS.put(`r:${record.at}:${Math.random().toString(36).slice(2, 8)}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 * 90 });
+  // Do not log reports, prompts, identifiers or user content. A missing
+  // namespace cannot silently accept a report that would be lost.
+  if (!env.REPORTS) return json({ error: "Bildirim hizmeti geçici olarak kullanılamıyor." }, 503, request, env);
+  try {
+    await env.REPORTS.put(`r:${record.at}:${crypto.randomUUID()}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 * 90 });
+  } catch {
+    return json({ error: "Bildirim kaydedilemedi. Daha sonra tekrar dene." }, 503, request, env);
   }
   return json({ ok: true }, 200, request, env);
 }

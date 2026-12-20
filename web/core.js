@@ -167,6 +167,23 @@
     };
   }
 
+  /** Portable study data only, independent of device identity, permissions and endpoints.
+   * Use the same allowlist for export and import: an untrusted backup must never
+   * configure the destination to which AI prompts or credentials are sent.
+   */
+  function backupData(raw) {
+    var src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    var fields = ["v", "defaultExam", "examDate", "theme", "dailyGoal", "minsToday", "studyDay", "lastActive",
+      "streak", "longestStreak", "xp", "reviewsToday", "optic", "opticKey", "opticCount", "opticSig", "subject",
+      "subjectMins", "history", "cards", "topics", "mistakes", "mocks", "badges", "totals", "daily", "questsDone",
+      "lessons", "drills", "freezes", "freezeUsed"];
+    var out = { v: STATE_VERSION, appToken: "", deviceId: "", geminiKey: "", workerUrl: "", aiConsent: false, aiHistory: [] };
+    fields.forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(src, key)) out[key] = src[key];
+    });
+    return out;
+  }
+
   /** Safely brings old (v5.1) or corrupt imported data up to v2. */
   function migrateState(raw) {
     var base = defaultState();
@@ -487,7 +504,7 @@
     STATE_VERSION: STATE_VERSION, todayKey: todayKey, addDays: addDays, daysBetween: daysBetween, newCard: newCard,
     review: review, isDue: isDue, dueCards: dueCards, deckStats: deckStats, touchStreak: touchStreak,
     rolloverDay: rolloverDay, levelInfo: levelInfo, gradeShadow: gradeShadow, scoreOptic: scoreOptic,
-    defaultState: defaultState, migrateState: migrateState,
+    defaultState: defaultState, migrateState: migrateState, backupData: backupData,
     mockNet: mockNet, mockSummary: mockSummary, mistakeStats: mistakeStats, weakTopicKeys: weakTopicKeys,
     syllabusProgress: syllabusProgress, cleanQuestions: cleanQuestions, buildPlan: buildPlan, questsForDay: questsForDay, questStatus: questStatus,
     claimQuests: claimQuests, evaluateBadges: evaluateBadges, BADGE_IDS: BADGE_IDS, QUEST_POOL: QUEST_POOL,

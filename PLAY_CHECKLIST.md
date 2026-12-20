@@ -14,7 +14,7 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Tune the limits: `DAILY_QUOTA` (per device, default 10) and `GLOBAL_DAILY_CAP` (daily total for everyone, default 600). Check the current free-tier limits for your own project under AI Studio → Rate limits and keep the global cap below them. Limits are per project; the daily allowance resets at midnight Pacific time.
 - [ ] Model chain (`GEMINI_MODELS`): default `gemini-3.5-flash-lite → gemini-3.1-flash-lite → gemini-3.6-flash`. If one is exhausted or retired, the next is used. Google renames models often (`gemini-2.5-flash` may be closed to new keys); the smoke test catches this.
 - [ ] When capacity runs out, users see a "very busy" message and can continue by entering **their own free Gemini key** in Settings. Everything except AI (focus, cards, language, optical sheet) works without AI.
-- [ ] **Important privacy fact:** on the Gemini free tier, content may be used by Google to improve its products. The app says so in the consent dialog and in `PRIVACY.md`; say it in the store listing too.
+- [ ] **Important privacy fact:** on the Gemini free tier, content may be used by Google to improve its products. The app states that provider data-use conditions apply; verify the current terms and disclose them in `PRIVACY.md` and the store listing.
 - [ ] **Region restriction (verify):** Google's Gemini API terms may require paid services when serving end users in the EU/EEA, the UK and Switzerland. Read the current terms before offering AI in those regions; if needed, exclude those countries in Play Console or disable AI there. Consult a lawyer as well.
 - [ ] Extra protection on Cloudflare: add a Rate Limiting rule.
 
@@ -25,12 +25,12 @@ Decision: the AI coach is offered **for free**. The design below makes that work
   - Because free-tier content may be used by Google to improve its products, declaring it as **sharing with a third party** is safer than "service provider".
   - Purpose: app functionality, abuse prevention. Ads and analytics: none.
   - Shared with a third party: Google (Gemini API).
-  - Android auto backup is on (`allowBackup`): app data may enter the user's Google backup. Evaluate backup in the Data safety form accordingly.
-  - Encrypted in transit: yes (HTTPS). No accounts; deletion path: data lives on the device and is removed with "Delete all data" in Settings.
-- [ ] **Generative AI policy:** a per-reply "Report" button was added, a data-sharing consent is requested on first use, and the app states that replies can be wrong. Review reports regularly (`wrangler tail` or the `REPORTS` KV).
+  - Android auto backup is disabled and device-transfer/cloud exclusions are declared. Verify on representative devices and disclose explicit JSON backup behavior.
+  - Encrypted in transit: yes (HTTPS). No accounts; deletion path: "Delete all data" removes local study data, keys and chat; exported files and previously transmitted data are not erased by this action.
+- [ ] **Generative AI policy:** a per-reply "Report" button was added, a data-sharing consent is requested on first use, and the app states that replies can be wrong. Review reports regularly in the restricted `REPORTS` KV (90-day expiry; report payloads are not written to Worker logs). Verify the report endpoint is bound and operational.
 - [ ] **Target audience:** choose 13 and over. Do not tick the children's option (it brings in the Families policy).
 - [ ] Fill in the **content rating** questionnaire (no violence/sexual content; no user-to-user interaction; AI-generated content is present).
-- [ ] Permission declarations: Microphone (voice input/pronunciation), Notifications (focus end/reminder).
+- [ ] Permission declarations: Microphone (voice input/pronunciation), Notifications (focus end/reminder). Inspect the actual APK permission audit; no contacts, SMS, location, broad storage or exact-alarm access.
 
 ## 3) Store listing
 - [ ] Title, short and long description: `STORE_LISTING.md`
@@ -41,7 +41,7 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 ## 4) Testing and release
 - [ ] Run the release workflow (`Release Sarmalix`) and upload the **AAB** to Play Console. Accept Play App Signing.
 - [ ] New personal developer accounts may need a **closed test** before production (a number of testers for a number of days). Check the current requirement in the Console and set up the test group in advance.
-- [ ] The focus-end notification can be delayed by a few minutes by Android battery saving (Doze). The exact-alarm permission (SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM) is restricted by Play policy and was deliberately not added. The remaining time is always correct when the app is opened. Measure the delay on a phone; if unacceptable, consider justifying the permission to Play.
+- [ ] The focus-end notification can be delayed by a few minutes by Android battery saving (Doze). Exact-alarm permissions (SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM) are explicitly removed from the merged manifest and the plugin uses inexact delivery. The remaining time is always correct when the app is opened. Measure the delay on a phone; if unacceptable, consider justifying the permission to Play.
 - [ ] Try it on a real phone: speech recognition, daily reminder, focus-end notification, the AI flow, the error message when quota is exhausted, backup export/import.
 - [ ] Review the pre-launch report (the Console runs it automatically).
 

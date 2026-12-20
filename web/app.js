@@ -3,7 +3,7 @@
   "use strict";
 
   var C = window.SarmalixCore, N = window.SarmalixNative, D = window.SarmalixContent;
-  var APP_VERSION = "2.2.0";
+  var APP_VERSION = "2.2.1";
   var STORE = "sarmalix_state_v2";
   var OLD_STORES = ["sarmalix_state_v51"];
   var LEGACY_GUESS_URL = "https://sarmalix-worker.sarmalix.workers.dev";
@@ -37,6 +37,7 @@
       }
     }
     var s = C.migrateState(raw);
+    s.aiHistory = []; // legacy conversation history is not needed or persisted
     if (!s.deviceId) s.deviceId = newDeviceId();
     if (legacy) s.onboarded = true;
     if (s.workerUrl === LEGACY_GUESS_URL) s.workerUrl = ""; // guessed address from an older version
@@ -45,6 +46,8 @@
   }
 
   var state = loadState();
+  var privacyRevision = 0, reminderRevision = 0;
+  var aiControllers = new Set();
   var storageWarned = false;
 
   function pruneHistory() {
@@ -284,8 +287,9 @@
   function recordShadow() {
     if (shadowBusy) return;
     shadowBusy = true;
-    var btn = $("shadowMicBtn"); btn.textContent = "🎙️ Dinliyor…";
+    var revision = privacyRevision, btn = $("shadowMicBtn"); btn.textContent = "🎙️ Dinliyor…";
     N.startVoiceRecognition("en-US", function (spoken) {
+      if (privacyRevision !== revision) return;
       var r = C.gradeShadow(spoken, curShadow().en), xp = Math.round(r.percent / 10);
       var out = $("shadowScore"); out.style.display = "block";
       out.innerHTML = renderMarkdown("**Algılanan:** " + spoken + "\n**Doğruluk:** %" + r.percent + " (+" + xp + " XP)" +
@@ -514,11 +518,39 @@
     } catch (e) { return []; }
   }
 
-  var CONSENT_TEXT = "AI Koç, yazdığın metni ve eklediğin görseli yanıt üretmek için Google Gemini'ye gönderir. Sarmalix bunları saklamaz, ancak ücretsiz Gemini katmanında Google içerikleri ürünlerini geliştirmek için kullanabilir. Bu yüzden kişisel veya hassas bilgi yazma. Devam edilsin mi?";
+  var CONSENT_TEXT = "AI Koç ve konu oluşturma işlemleri, gönderdiğin metni, görseli ve ilgili sohbet bağlamını yapılandırılan Worker üzerinden Google Gemini'ye iletir. Sağlayıcının veri kullanım koşulları geçerlidir; ücretsiz katmanda içerik ürün geliştirmede kullanılabilir. Kişisel veya hassas bilgi yazma. Kendi Worker adresini yalnızca güveniyorsan kullan. Onayını Ayarlar → Gizlilik bölümünden geri çekebilirsin.";
+  function renderPrivacy() {
+    $("aiConsentStatus").textContent = state.aiConsent ? "AI veri paylaşımına onay verildi." : "AI veri paylaşımı onayı yok.";
+    $("revokeAIConsent").disabled = !state.aiConsent;
+  }
+  function beginAIRequest() {
+    var controller = new AbortController();
+    aiControllers.add(controller);
+    return controller;
+  }
+  function clearAIContext() {
+    privacyRevision++;
+    aiControllers.forEach(function (c) { c.abort(); });
+    aiControllers.clear();
+    ai.log = []; ai.history = []; ai.histMode = ""; ai.lastReply = ""; ai.lastPrompt = ""; ai.lastMode = "";
+    ai.cards = null; ai.image = null; ai.mime = "image/jpeg"; ai.busy = false;
+    td.busy = false; td.error = "";
+    $("aiRunBtn").disabled = false; $("aiPrompt").value = ""; $("imgInput").value = "";
+    $("imgStatus").style.display = "none";
+    renderLog();
+  }
+  function revokeAIConsent() {
+    state.aiConsent = false;
+    state.aiHistory = [];
+    state.quota = null;
+    clearAIContext();
+    persist(); renderPrivacy(); renderQuota();
+    toast("AI onayı geri çekildi. Yerel çalışma verilerin korundu.");
+  }
   function ensureConsent() {
     if (state.aiConsent) return true;
-    if (!window.confirm(CONSENT_TEXT)) return false;
-    state.aiConsent = true; persist(); return true;
+    if (!window.confirm(CONSENT_TEXT + "\n\nWorker: " + effectiveUrl() + "\nDevam edilsin mi?")) return false;
+    state.aiConsent = true; persist(); renderPrivacy(); return true;
   }
 
   /** One AI request outside the chat (topic lessons, tests, cards). Resolves with the Worker's JSON; throws Error with a user-facing message. */
@@ -527,13 +559,14 @@
     if (!url) throw new Error("AI hizmeti bu sürümde henüz bağlı değil. Ayarlar → Gelişmiş bölümünden Worker adresini girebilirsin.");
     if (!validWorkerUrl(url)) throw new Error("Worker adresi https:// ile başlamalı.");
     if (navigator.onLine === false) throw new Error("İnternet bağlantısı yok. Bağlanınca tekrar dene.");
-    var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 45000);
+    var revision = privacyRevision, controller = beginAIRequest(), timeout = setTimeout(function () { controller.abort(); }, 45000);
     var headers = { "Content-Type": "application/json", "X-Sarmalix-Device": state.deviceId };
     if (state.appToken) headers["X-Sarmalix-Token"] = state.appToken;
     if (state.geminiKey) headers["X-Sarmalix-Gemini-Key"] = state.geminiKey;
     try {
       var res = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: controller.signal });
       var data = await res.json().catch(function () { return {}; });
+      if (privacyRevision !== revision) throw new Error("AI işlemi iptal edildi.");
       if (data && data.quota) { state.quota = { limit: data.quota.limit, remaining: data.quota.remaining, day: today() }; persist(); renderQuota(); }
       if (!res.ok) throw new Error(data.error || "Sunucu hatası (" + res.status + ")");
       return data;
@@ -541,7 +574,7 @@
       if (err && err.name === "AbortError") throw new Error("İstek zaman aşımına uğradı. Tekrar dene.");
       if (err instanceof TypeError) throw new Error("Sunucuya ulaşılamadı. Worker adresini ve bağlantını kontrol et.");
       throw err;
-    } finally { clearTimeout(timeout); }
+    } finally { clearTimeout(timeout); aiControllers.delete(controller); }
   }
 
   async function runAI() {
@@ -564,13 +597,14 @@
     $("aiPrompt").value = ""; ai.cards = null;
     ai.busy = true; $("aiRunBtn").disabled = true; renderLog();
 
-    var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 35000);
+    var revision = privacyRevision, controller = beginAIRequest(), timeout = setTimeout(function () { controller.abort(); }, 35000);
     var headers = { "Content-Type": "application/json", "X-Sarmalix-Device": state.deviceId };
     if (state.appToken) headers["X-Sarmalix-Token"] = state.appToken;
     if (state.geminiKey) headers["X-Sarmalix-Gemini-Key"] = state.geminiKey;
     try {
       var res = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: controller.signal });
       var data = await res.json().catch(function () { return {}; });
+      if (privacyRevision !== revision) return;
       ai.log.pop();
       if (data && data.quota) { state.quota = { limit: data.quota.limit, remaining: data.quota.remaining, day: today() }; persist(); renderQuota(); }
       if (!res.ok) throw new Error(data.error || "Sunucu hatası (" + res.status + ")");
@@ -587,20 +621,22 @@
       if (useHistory) { ai.history.push({ role: "user", text: prompt }); ai.history.push({ role: "model", text: reply }); ai.history = ai.history.slice(-10); }
       activity(); addXP(3); persist();
     } catch (err) {
+      if (privacyRevision !== revision) return;
       if (ai.log.length && ai.log[ai.log.length - 1].pending) ai.log.pop();
       var msg = err && err.name === "AbortError" ? "İstek zaman aşımına uğradı. Tekrar dene."
         : err instanceof TypeError ? "Sunucuya ulaşılamadı. Worker adresini ve bağlantını kontrol et."
         : (err && err.message) || "Bilinmeyen hata";
       ai.log.push({ who: "err", text: msg });
     } finally {
-      clearTimeout(timeout); ai.busy = false; $("aiRunBtn").disabled = false; renderLog();
+      clearTimeout(timeout); aiControllers.delete(controller);
+      if (privacyRevision === revision) { ai.busy = false; $("aiRunBtn").disabled = false; renderLog(); }
     }
   }
 
   async function reportReply() {
     var url = effectiveUrl();
     if (!ai.lastReply || !url) return;
-    var reason = window.prompt("Bu yanıtta sorun ne? (yanlış, uygunsuz, zararlı… isteğe bağlı)", "");
+    var reason = window.prompt("Soru, AI yanıtı ve bu not güvenlik incelemesi için Worker'a gönderilecek. Kişisel bilgi ekleme. Sorun ne? (isteğe bağlı)", "");
     if (reason === null) return;
     try {
       var res = await fetch(url.replace(/\/+$/, "") + "/report", {
@@ -614,12 +650,14 @@
   function handleImage(file) {
     if (!file) return;
     if (!/^image\//.test(file.type)) { toast("Lütfen bir görsel seç."); return; }
-    var reader = new FileReader();
+    var revision = privacyRevision, reader = new FileReader();
     reader.onerror = function () { toast("Görsel okunamadı."); };
     reader.onload = function () {
+      if (privacyRevision !== revision) return;
       var img = new Image();
       img.onerror = function () { toast("Bu görsel biçimi desteklenmiyor."); };
       img.onload = function () {
+        if (privacyRevision !== revision) return;
         var max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
         var cv = document.createElement("canvas"); cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
         cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
@@ -829,11 +867,11 @@
   async function topicAI(body, onOk) {
     if (td.busy) return;
     if (!ensureConsent()) return;
-    var key = td.key;
+    var key = td.key, revision = privacyRevision;
     td.busy = true; td.error = ""; renderTopicDlg();
-    try { var data = await aiCall(body); if (td.key === key) onOk(data); }
-    catch (err) { if (td.key === key) td.error = (err && err.message) || "Bilinmeyen hata"; }
-    finally { td.busy = false; if ($("topicDlg").open) renderTopicDlg(); }
+    try { var data = await aiCall(body); if (privacyRevision === revision && td.key === key) onOk(data); }
+    catch (err) { if (privacyRevision === revision && td.key === key) td.error = (err && err.message) || "Bilinmeyen hata"; }
+    finally { if (privacyRevision === revision) { td.busy = false; if ($("topicDlg").open) renderTopicDlg(); } }
   }
 
   function genLesson() {
@@ -1140,6 +1178,7 @@
     $("dailyGoal").value = String(state.dailyGoal); $("workerUrl").value = state.workerUrl;
     $("appToken").value = state.appToken; $("geminiKey").value = state.geminiKey; $("reminderTime").value = state.reminder || "20:00";
     $("appVersion").textContent = "v" + APP_VERSION;
+    renderPrivacy();
   }
 
   function saveSettings(silent) {
@@ -1147,11 +1186,14 @@
     if (url && !validWorkerUrl(url)) { $("settingsMsg").textContent = "Worker adresi https:// ile başlamalı."; return false; }
     var key = $("geminiKey").value.trim();
     if (key && !/^[A-Za-z0-9_-]{20,80}$/.test(key)) { $("settingsMsg").textContent = "Gemini anahtarı geçersiz görünüyor (AI Studio'dan kopyaladığın anahtarı yapıştır)."; return false; }
+    if (url !== state.workerUrl) {
+      state.aiConsent = false; state.aiHistory = []; state.quota = null; clearAIContext();
+    }
     state.geminiKey = key; renderQuota();
     state.workerUrl = url; state.appToken = $("appToken").value.trim();
     state.defaultExam = $("defaultExam").value; state.examDate = $("examDate").value;
     state.dailyGoal = Number($("dailyGoal").value) || 60;
-    persist();
+    persist(); renderPrivacy();
     if (!silent) $("settingsMsg").textContent = "Kaydedildi ✓";
     return true;
   }
@@ -1172,15 +1214,17 @@
   }
 
   async function setReminder(on) {
-    if (!on) { await N.cancelDaily(); state.reminder = ""; persist(); toast("Hatırlatma kapatıldı."); return; }
+    var revision = ++reminderRevision;
+    if (!on) { await N.cancelDaily(); if (revision !== reminderRevision) return; state.reminder = ""; persist(); toast("Hatırlatma kapatıldı."); return; }
     var v = $("reminderTime").value || "20:00", p = v.split(":");
     var ok = await N.scheduleDaily(Number(p[0]), Number(p[1]), "Sarmalix", "Bugünkü odak ve kart tekrarın seni bekliyor 📚");
+    if (revision !== reminderRevision) return;
     if (ok) { state.reminder = v; persist(); toast("Her gün " + v + " için hatırlatma kuruldu."); }
-    else toast(N.isNative() ? "Bildirim izni verilmedi." : "Günlük hatırlatma yalnızca Android uygulamasında çalışır.");
+    else toast(N.isNative() ? "Hatırlatma kurulamadı. Bildirim iznini ve ayarlarını kontrol et." : "Günlük hatırlatma yalnızca Android uygulamasında çalışır.");
   }
 
   function exportBackup() {
-    var copy = JSON.parse(JSON.stringify(state)); copy.appToken = ""; copy.deviceId = ""; copy.geminiKey = "";
+    var copy = C.backupData(state);
     var a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: "application/json" }));
     a.href = url; a.download = "sarmalix-yedek-" + today() + ".json";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -1190,26 +1234,40 @@
   function importBackup(file) {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { toast("Dosya çok büyük."); return; }
-    var r = new FileReader();
+    var revision = privacyRevision, r = new FileReader();
     r.onload = function () {
+      if (privacyRevision !== revision) return;
       var parsed;
       try { parsed = JSON.parse(r.result); } catch (e) { toast("Geçersiz JSON dosyası."); return; }
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { toast("Bu bir Sarmalix yedeği değil."); return; }
-      var next = C.migrateState(parsed);
+      var next = C.migrateState(C.backupData(parsed));
       if (!window.confirm("Mevcut veriler yedekteki verilerle değiştirilecek (" + next.cards.length + " kart, " + next.xp + " XP). Devam edilsin mi?")) return;
-      next.appToken = next.appToken || state.appToken; next.deviceId = state.deviceId; next.geminiKey = state.geminiKey; next.aiConsent = state.aiConsent; next.onboarded = true;
+      next.appToken = state.appToken; next.deviceId = state.deviceId; next.geminiKey = state.geminiKey;
+      next.workerUrl = state.workerUrl; next.aiConsent = state.aiConsent; next.quota = state.quota;
+      next.reminder = state.reminder; next.reviewAskedAt = state.reviewAskedAt; next.onboarded = true;
+      clearAIContext();
       state = C.rolloverDay(next, today());
+      subject = D.SUBJECTS.indexOf(state.subject) >= 0 ? state.subject : D.SUBJECTS[0];
       setTheme(state.theme); fillSettings(); persist(); renderAll(); toast("Yedek yüklendi.");
     };
     r.readAsText(file);
   }
 
   function resetAll() {
-    if (!window.confirm("Tüm kartlar, XP ve ayarlar silinecek. Bu işlem geri alınamaz. Emin misin?")) return;
+    if (!window.confirm("Cihazdaki kartlar, çalışma verileri, AI sohbeti ve ayarlar silinecek. Daha önce dışa aktardığın yedekler ve gönderilmiş raporlar silinmez. Bu işlem geri alınamaz. Emin misin?")) return;
+    clearAIContext();
+    stopInterval(); timer.running = false; timer.total = 25 * 60; timer.remaining = timer.total; timer.credited = 0; timer.endAt = 0;
+    clearInterval(examTimer.handle); examTimer.running = false; examTimer.handle = null; examTimer.endAt = 0;
+    stopSound(); if (window.speechSynthesis) window.speechSynthesis.cancel();
+    td.key = ""; td.drill = null; if ($("topicDlg").open) $("topicDlg").close();
+    ["newCardFront", "newCardBack", "mText", "mAnswer", "mockName", "deckSearch"].forEach(function (id) { if ($(id)) $(id).value = ""; });
+    $("opticResult").style.display = "none"; $("shadowScore").style.display = "none";
     try { localStorage.removeItem(STORE); OLD_STORES.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* yoksay */ }
-    N.cancelDaily(); N.cancel(TIMER_NOTIF_ID);
-    state = C.migrateState(null); cs = { currentId: null, flipped: false, skipId: null };
-    setTheme(state.theme); fillSettings(); persist(); renderAll(); showOnboarding();
+    reminderRevision++; N.cancelDaily(); N.cancel(TIMER_NOTIF_ID);
+    mockPartsExam = ""; $("mockParts").innerHTML = ""; $("mockDate").value = "";
+    $("settingsMsg").textContent = ""; openSubjects = {}; examSub = "optic";
+    state = C.migrateState(null); state.deviceId = newDeviceId(); subject = D.SUBJECTS[0]; cs = { currentId: null, flipped: false, skipId: null };
+    setTheme(state.theme); fillSettings(); persist(); renderAll(); renderExamTimer(); goto("focus"); showOnboarding();
   }
 
   /* ---------- Welcome ---------- */
@@ -1311,12 +1369,14 @@
     "share-streak": shareStreak,
     "ai-run": runAI,
     "ai-voice": function () {
-      var mode = $("aiMode").value, btn = $("micBtn"); btn.textContent = "🎙️ Dinliyor…";
+      var revision = privacyRevision, mode = $("aiMode").value, btn = $("micBtn"); btn.textContent = "🎙️ Dinliyor…";
       N.startVoiceRecognition(mode === "roleplay" || mode === "pronunciation" ? "en-US" : "tr-TR", function (t) {
+        if (privacyRevision !== revision) return;
         var box = $("aiPrompt"); box.value += (box.value ? " " : "") + t;
       }, function (m) { toast(m); }, function () { btn.textContent = "🎤 Konuş"; });
     },
-    "ai-new": function () { ai.log = []; ai.history = []; ai.lastReply = ""; ai.cards = null; ai.image = null; $("imgStatus").style.display = "none"; renderLog(); },
+    "ai-new": clearAIContext,
+    "ai-revoke-consent": revokeAIConsent,
     "ai-speak": function () { speak(ai.lastReply.replace(/[*`#]/g, ""), $("aiMode").value === "roleplay" ? "en-US" : "tr-TR", 0.95); },
     "ai-report": reportReply,
     "ai-copy": function () {

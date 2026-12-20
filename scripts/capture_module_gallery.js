@@ -162,6 +162,7 @@ async function main() {
     await tab("settings");
     await shot("21-settings", "#defaultExam");
     await shot("22-advanced-settings", "#geminiKey", "#geminiKey");
+    await shot("27-privacy-controls", "#revokeAIConsent", "#aiConsentStatus");
     await page.click("#tc-sepia");
     await shot("23-sepia-theme", "#tc-sepia");
     await page.click("#tc-light");

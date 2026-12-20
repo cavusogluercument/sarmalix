@@ -76,9 +76,9 @@ say "## Checks"
 # --- Install and launch
 adb logcat -c
 if adb install -r "$APK" 2>&1 | grep -q Success; then pass "APK installed"; else fail "APK could not be installed"; fi
-adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
-# Pre-authorize exact alarms in CI so Android does not interrupt the UI walkthrough with a system settings screen.
-adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
+if adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1; then
+  say "- Notification display permission pre-granted for the walkthrough; exact alarms are not pre-authorized."
+fi
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1
 
 if wait_text "hoş geldin" 45; then pass "App launched, welcome screen appeared"; sleep 1; shot 01-karsilama; else fail "Welcome screen did not appear"; fi

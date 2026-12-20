@@ -13,7 +13,7 @@
 
 Sarmalix combines exam planning, focused study sessions, spaced repetition, language practice and an optional AI learning coach in one Android application. The app does not require an account; study data is stored locally on the device.
 
-> **Current version:** 2.2.0 · **Interface:** Turkish · **Primary platform:** Android
+> **Current version:** 2.2.1 · **Interface:** Turkish · **Primary platform:** Android
 
 ## Product overview
 
@@ -33,7 +33,7 @@ Sarmalix combines exam planning, focused study sessions, spaced repetition, lang
 
 Explore the actual Sarmalix interface, including populated study and exam workflows.
 
-- **[Mobile UI gallery — 26 screenshots](store/screenshots/mobile-preview/README.md)** — real app web client rendered at phone size, with example study records and offline simulated AI responses.
+- **[Mobile UI gallery — 27 screenshots](store/screenshots/mobile-preview/README.md)** — real app web client rendered at phone size, with example study records and offline simulated AI responses.
 - **[Native Android gallery — 11 screenshots](store/screenshots/android-api36/README.md)** — actual Android 16 emulator captures from the APK, with run provenance and verification notes.
 
 | Focus & daily quests | Adaptive study plan | Topic lesson |
@@ -115,6 +115,16 @@ cd android
 ```
 
 On Windows PowerShell, run `.\gradlew.bat assembleDebug` from the `android` directory.
+
+## Privacy by design
+
+- No account, ads, contact list, location or SMS access.
+- Android automatic backup is disabled and extraction rules exclude app data; explicit JSON backups are available without connection credentials or AI consent.
+- AI requests require user consent, which can be withdrawn in Settings. Replacing the Worker URL requires renewed consent.
+- Local notification delivery is inexact; Android may defer it while the app is in the background.
+- APK build and release workflows reject unexpected merged manifest permissions, including exact-alarm and broad media permissions.
+
+See [PRIVACY.md](PRIVACY.md) for provider processing, report retention, deletion limits and key storage.
 
 ## AI backend setup
 
