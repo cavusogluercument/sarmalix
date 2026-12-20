@@ -38,7 +38,7 @@ The unsigned and signed release workflows use a checksum-pinned bundletool 1.18.
 - AAB base manifest backup disabled, both backup exclusion rules declared and cleartext traffic disabled.
 - All tracked web runtime files packaged byte-for-byte from the source.
 - ZIP integrity, APK 16 KiB alignment and native-library ELF segment alignment if native binaries exist. AAB uncompressed native libraries must request 16 KiB alignment.
-- SHA-256 checksums for artifact transfer integrity; signed workflow additionally verifies APK and AAB signatures and requires their certificates to match. CI also exercises the same signing script with a disposable key and removes all test-signed packages; none are uploaded as release artifacts.
+- SHA-256 checksums for artifact transfer integrity; signed workflow additionally verifies APK and AAB signatures and requires their certificates to match each other and the intended upload key. The parser supports both legacy numbered signers and current signature-scheme-labelled verifier output, rejecting missing, malformed or conflicting digests and multi-signer packages. CI also exercises the same signing script with a disposable key and removes all test-signed packages; none are uploaded as release artifacts.
 
 These checks do not replace physical device testing, the Google Play pre-launch report or live Worker integration tests.
 

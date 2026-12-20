@@ -31,10 +31,12 @@ jarsigner -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PAS
 # Check signatures and prove both packages use the same signing certificate.
 LC_ALL=C jarsigner -verify "$TMP/Sarmalix-release.aab" | tee "$TMP/aab-verify.txt"
 grep -Fx 'jar verified.' "$TMP/aab-verify.txt"
-"$BT/apksigner" verify --verbose --print-certs "$TMP/Sarmalix-release.apk" | tee "$TMP/apk-verify.txt"
+LC_ALL=C "$BT/apksigner" verify --verbose --print-certs "$TMP/Sarmalix-release.apk" | tee "$TMP/apk-verify.txt"
 LC_ALL=C keytool -J-Duser.language=en -J-Duser.country=US -printcert -jarfile "$TMP/Sarmalix-release.aab" > "$TMP/aab-cert.txt"
-AAB_CERT=$(awk '$1=="SHA256:" {gsub(/:/,"",$2); print tolower($2); exit}' "$TMP/aab-cert.txt")
-APK_CERT=$(awk '/^Signer #1 certificate SHA-256 digest: / {print tolower($NF); exit}' "$TMP/apk-verify.txt")
-[[ "$AAB_CERT" =~ ^[0-9a-f]{64}$ && "$APK_CERT" == "$AAB_CERT" ]] || { echo "Signing certificate mismatch or missing digest" >&2; exit 1; }
-echo "APK and AAB signing certificate SHA-256: $APK_CERT"
+# Export the public certificate only (DER). Compare with the actual signed artifacts,
+# not merely with one another, and fail on ambiguous or unknown verifier output.
+LC_ALL=C keytool -exportcert -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" \
+  -storepass:env ANDROID_KEYSTORE_PASSWORD -file "$TMP/expected-cert.der"
+python3 "$(dirname "${BASH_SOURCE[0]}")/verify_signing_certificates.py" \
+  "$TMP/apk-verify.txt" "$TMP/aab-cert.txt" "$TMP/expected-cert.der"
 mv -- "$TMP/Sarmalix-release.aab" "$TMP/Sarmalix-release.apk" "$OUT/"
