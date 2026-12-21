@@ -2,8 +2,8 @@
 
 This list collects what Play Console typically asks for. Policies change over time; verify each step against the current text in the Console.
 
-## 1) Before release: the free AI backend (required)
-Decision: the AI coach is offered **for free**. The design below makes that work; you have to do every item yourself:
+## 1) Before offering the connected AI features: the AI backend
+The intended connected AI service uses a free-tier quota. The default Worker URL is currently empty. These steps must be completed and verified before offering a connected AI service; an offline-only test can proceed separately with accurate store disclosures. Verify current provider terms, quotas and pricing in the owner’s account before deployment:
 - [ ] Get an API key in Google AI Studio and **NEVER enable billing on that Google Cloud project.** On the free tier, requests over the limit are rejected with 429 and nothing is charged. If billing is enabled, unlimited charges can occur.
 - [ ] Deploy the Worker (see `README.md`) and run `npx wrangler secret put GEMINI_API_KEY`.
 - [ ] **Smoke test first:** `GEMINI_API_KEY=... node worker/smoke.mjs` exercises all 12 modes (including the topic `lesson` and `drill` modes) against the real API. This script has not been run in the development sandbox; model names and settings (especially the flashcards JSON schema) must be verified against the real API.
@@ -41,7 +41,9 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Tablet screenshots: browser previews in `store/screenshots/tablet-7/` and `store/screenshots/tablet-10/` are available. Run the manual emulator workflow with `capture_tablets` enabled, review the native Android captures, then select store screenshots.
 
 ## 4) Testing and release
-- [x] Verified unsigned release build and disposable-key signing for commit `0a1e576`: [CI run 50716231429](https://github.com/cavusogluercument/sarmalix/actions/runs/50716231429). Target API 36, minimum API 24, 16 KiB alignment verification and matching certificates. Repeat on the final source revision and with the real Play upload key.
+- [x] Verified unsigned release build and disposable-key signing for application commit `d03df58`: [CI run 50719089612](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612). All 297 automated unit/Python/browser tests passed. Target API 36, minimum API 24, 16 KiB alignment verification and matching test certificates. Repeat if application source changes; verify the final package with the real Play upload key.
+- [x] Android API 29, 34 and 36 emulator jobs passed on the same revision: [CI run 50719089517](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089517). Embedded privacy policy immediately accessible; no crash/ANR observed during tested flows.
+- [x] [Downloadable debug APK](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612/artifacts/17403422477) and [unsigned release candidate](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612/artifacts/17403512225) available. Neither is a Play-ready signed release.
 - [ ] Verify that the versionCode in `release/android.json` (or the workflow override) exceeds every previous Play upload. The baseline is 3; it is not a Play Console lookup.
 - [ ] Generate and back up the first upload key with the [owner-operated setup helper](docs/RELEASE_VALIDATION.md#first-release-upload-key-setup), configure the four repository signing secrets, run the manual release workflow (`Release Sarmalix`), and verify the signed artifact. Upload the **signed AAB** to Play Console. Accept Play App Signing.
 - [ ] New personal developer accounts may need a **closed test** before production (a number of testers for a number of days). Check the current requirement in the Console and set up the test group in advance.

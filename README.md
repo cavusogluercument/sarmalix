@@ -115,7 +115,7 @@ On Windows PowerShell, run `npm run android:prepare` from the repository root, t
 
 ## Privacy by design
 
-- A Turkish privacy policy is embedded in the app and readable offline from Settings → Support. The [published bilingual policy](https://cavusogluercument.github.io/sarmalix/privacy.html) is available without login. The [Turkish source](PRIVACY_TR.md) and [English source](PRIVACY.md) generate the bilingual public page and the embedded policy via `python3 scripts/make_privacy_page.py`.
+- A Turkish privacy policy is embedded in the app and readable offline from the privacy button at the top of Settings. The [published bilingual policy](https://cavusogluercument.github.io/sarmalix/privacy.html) is available without login. The [Turkish source](PRIVACY_TR.md) and [English source](PRIVACY.md) generate the bilingual public page and the embedded policy via `python3 scripts/make_privacy_page.py`.
 
 - No account, ads, contact list, location or SMS access.
 - Android automatic backup is disabled and extraction rules exclude app data; explicit JSON backups are available without connection credentials or AI consent.
@@ -166,6 +166,13 @@ GEMINI_API_KEY=your_key node worker/smoke.mjs
 ## Release
 
 **Yayın devri (Türkçe):** [Son yayın ve Google Play adımları](docs/FINAL_RELEASE_HANDOFF_TR.md).
+
+**2.2.1 verified application candidate** (revision `d03df58`): [297 automated tests and Android build verification passed](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612); [Android 10, 14 and 16 emulators passed](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089517).
+
+- [Download debug APK ZIP](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612/artifacts/17403422477) for testing.
+- [Download unsigned release candidate ZIP](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612/artifacts/17403512225) with validation and checksums.
+
+These are not production-signed packages. The Google Play release still awaits owner-managed upload-key provisioning, actual-device verification, live AI setup (if offering AI) and Play Console submission. Native tablet verification is also pending.
 
 The repository provides separate workflows for debug APK builds, signed release bundles and emulator walkthroughs. The automated candidate does not require signing secrets. A signed release requires the Android signing secrets; the [first-release upload-key helper](docs/RELEASE_VALIDATION.md#first-release-upload-key-setup) configures them from the owner’s computer without exposing credentials in chat or source. CI exercises the shared signing path with a disposable key. See [release validation](docs/RELEASE_VALIDATION.md) for artifact names, version policy and verification commands.
 

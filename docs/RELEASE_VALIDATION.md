@@ -14,6 +14,14 @@ The Android platform is bootstrapped from the npm lockfile, with the repository'
 
 Unsigned candidates are **not** installable or suitable for Play upload. Debug APKs use a debug signing key and should not be published. None of these workflows automatically submits an app to Google Play.
 
+## Verified application candidate: 2.2.1
+
+As of 21 December 2026, application revision [`d03df58`](https://github.com/cavusogluercument/sarmalix/commit/d03df5809e83a3d67997cd6d396a73a3c00fb86e) passed the [build workflow](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612) (297 unit/Python/browser tests and the Android build/verification gates), and all three phone emulator jobs (API 29, 34, 36) in the [emulator workflow](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089517). The embedded privacy-policy navigation check passed on every tested API. No crash or ANR was observed in those runs. The manual tablet emulator job was skipped. Production upload-key signing, real-device checks and live AI service testing remain outstanding.
+
+- [Debug APK ZIP](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612/artifacts/17403422477)
+- [Unsigned APK/AAB ZIP and validation report](https://github.com/cavusogluercument/sarmalix/actions/runs/50719089612/artifacts/17403512225)
+- [Turkish first-release handoff](FINAL_RELEASE_HANDOFF_TR.md)
+
 ## Build locally
 
 Use Node 22+, Java 21 and Android SDK API 36 (including current Android Build Tools).
