@@ -10,7 +10,15 @@
 const fs = require("fs");
 
 function decode(s) {
-  return s.replace(/&#10;/g, "\n").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  // uiautomator may serialize non-ASCII labels and emoji as decimal or hex
+  // character references. Decode one XML entity at a time, never twice.
+  const named = { quot: '"', apos: "'", lt: "<", gt: ">", amp: "&" };
+  return s.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|quot|apos|lt|gt|amp);/g, (raw, entity) => {
+    if (entity[0] !== "#") return named[entity];
+    const cp = entity[1] === "x" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+    if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return raw;
+    return String.fromCodePoint(cp);
+  });
 }
 
 function parseNodes(xml) {

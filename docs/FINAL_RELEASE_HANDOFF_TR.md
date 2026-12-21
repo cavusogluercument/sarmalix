@@ -4,10 +4,10 @@
 
 ## 1. Doğrulanan teknik paket
 
-- [Doğrulanmış CI çalışması](https://github.com/cavusogluercument/sarmalix/actions/runs/50567051860): birim ve tarayıcı testleri, debug APK, imzasız AAB ve 16 KiB hizalama; geçici QA anahtarıyla APK/AAB imza ve sertifika doğrulaması başarıyla tamamlandı (commit `2c5eb25`). Bu anahtar yayımlama amacıyla kullanılmaz.
-- [Debug APK](https://github.com/cavusogluercument/sarmalix/actions/runs/50567051860/artifacts/17341911951): deneme kurulumu. Üretim imzası yoktur.
-- [İmzasız APK/AAB](https://github.com/cavusogluercument/sarmalix/actions/runs/50567051860/artifacts/17341389149): doğrulama raporu ve SHA256SUMS içerir; doğrudan Play'e yüklenmez.
-- Son kaynak sürüm için [Android CI](https://github.com/cavusogluercument/sarmalix/actions/workflows/build-android.yml) ve [emülatör CI](https://github.com/cavusogluercument/sarmalix/actions/workflows/emulator-screenshots.yml) sonuçlarını kontrol et. Android 10/14'taki gizlilik düğmesi üstüne gelen gezinme çubuğu için testin kaydırma/konum denetimi, Android 16'daki açılış WebView safe-area hatası için Capacitor native inset ayarı düzeltildi. Yeni emülatör koşuları, önceki koşuların başarısız sonuçlarını geçersiz kılmaz; sonuçları ayrı ayrı incele.
+- [Doğrulanmış CI çalışması](https://github.com/cavusogluercument/sarmalix/actions/runs/50716231429): birim ve tarayıcı testleri, debug APK, imzasız AAB ve 16 KiB hizalama; geçici QA anahtarıyla APK/AAB imza ve sertifika doğrulaması başarıyla tamamlandı (commit `0a1e576`). Bu anahtar yayımlama amacıyla kullanılmaz.
+- [Debug APK](https://github.com/cavusogluercument/sarmalix/actions/runs/50716231429/artifacts/17402622614): deneme kurulumu. Üretim imzası yoktur.
+- [İmzasız APK/AAB](https://github.com/cavusogluercument/sarmalix/actions/runs/50716231429/artifacts/17403140012): doğrulama raporu ve SHA256SUMS içerir; doğrudan Play'e yüklenmez.
+- Son kaynak sürüm için [Android CI](https://github.com/cavusogluercument/sarmalix/actions/workflows/build-android.yml) ve [emülatör CI](https://github.com/cavusogluercument/sarmalix/actions/workflows/emulator-screenshots.yml) sonuçlarını kontrol et. Önceki [Android 10/14/16 koşusu](https://github.com/cavusogluercument/sarmalix/actions/runs/50716231425) tüm modülleri açtı, çökme ve WebView hatası görmedi; gizlilik düğmesinin kaydırmayla erişim kontrolü başarısız oldu. Gizlilik düğmesi artık Ayarlar'ın üstünde, erişilebilir bir etiketle ve kaydırmadan açılır; son emülatör koşusunun sonucunu ayrıca doğrula.
 - [61 modül ekran görüntüsü ve önizleme](../store/screenshots/): gerçek Android emülatör ve tarayıcı görüntüleridir. Tarayıcı tablet önizlemeleri fiziksel tablet testi değildir.
 - [Türkçe ve İngilizce herkese açık gizlilik politikası](https://cavusogluercument.github.io/sarmalix/privacy.html).
 

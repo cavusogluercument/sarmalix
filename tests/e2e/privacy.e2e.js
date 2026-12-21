@@ -27,6 +27,13 @@ const startServer = require("./server");
     await page.goto(srv.url);
     await page.click("[data-action=onboard-done]");
     await page.click("#nav-settings");
+    await page.waitForFunction(() => {
+      const b = document.querySelector("#privacyOpenBtn").getBoundingClientRect();
+      const nav = document.querySelector("nav").getBoundingClientRect();
+      return scrollY === 0 && b.top >= 0 && b.bottom < nav.top;
+    });
+    assert.equal(await page.getByRole("button", {name: "Gizlilik Politikası", exact: true}).count(), 1);
+    console.log("PASS privacy policy button is reachable without scrolling or navigation overlap");
     await ctx.setOffline(true);
     await page.click("#privacyOpenBtn");
     assert.equal(await page.locator("#privacyDlg").isVisible(), true);
@@ -104,7 +111,7 @@ const startServer = require("./server");
     assert.equal(await page.textContent("#startPauseBtn"), "Başlat");
     assert.deepEqual(errors, []);
     console.log("PASS complete local reset stops timer and removes secrets and device identity");
-    console.log("7 passed, 0 failed");
+    console.log("8 passed, 0 failed");
   } finally {
     releaseDelayed();
     await browser.close(); await srv.close();

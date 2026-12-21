@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parseNodes, findNode, firstText } = require("../scripts/emulator/ui.js");
+const { parseNodes, findNode, firstText, decode } = require("../scripts/emulator/ui.js");
 
 const node = (text, b, extra = "") => `<node index="0" text="${text}" resource-id="" class="android.widget.Button" content-desc="" clickable="true" ${extra} bounds="${b}" />`;
 const XML = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
@@ -19,7 +19,7 @@ test("parseNodes: reads bounds, unescapes (&amp;) and numbers", () => {
   const n = parseNodes(XML);
   assert.equal(n.length, 9);
   assert.deepEqual([n[0].l, n[0].t, n[0].r, n[0].b, n[0].cx, n[0].cy], [120, 90, 400, 160, 260, 125]);
-  assert.ok(n.some((x) => x.text === "Başlat & devam" || x.text.includes("& devam")));
+  assert.ok(n.some((x) => x.text === "Başlat & devam"));
 });
 
 test("findNode: in the bottom nav 'Dil' finds the button, not the 'Dil Öğrenme…' heading", () => {
@@ -60,4 +60,14 @@ ${node("🔒 Gizlilik Politikası", "[70,2040][470,2160]")}
   assert.equal(findNode(nodes, "Gizlilik Politikası", {exact: true, maxY: 2058}), null);
   const scrolled = parseNodes(xml.replace("[70,2040][470,2160]", "[70,1800][470,1920]"));
   assert.equal(findNode(scrolled, "Gizlilik Politikası", {exact: true, maxY: 2058}).cy, 1860);
+});
+
+test("Android decimal and hex entities match privacy labels without losing emoji handling", () => {
+  for (const label of ["&#128274; Gizlilik Politikas&#305;", "&#x1f512; Gizlilik Politikas&#x131;"]) {
+    const actual = parseNodes(`<hierarchy>${node(label, "[50,200][500,310]")}</hierarchy>`);
+    assert.equal(actual[0].text, "🔒 Gizlilik Politikası");
+    assert.ok(findNode(actual, "Gizlilik Politikası", {exact: true}));
+  }
+  assert.equal(decode("&amp;#128274;"), "&#128274;");
+  assert.equal(decode("&#x110000;"), "&#x110000;");
 });
