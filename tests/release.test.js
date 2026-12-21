@@ -29,3 +29,9 @@ test("Gradle metadata update is idempotent and rejects unexpected declarations",
   assert.throws(() => updateVersion(gradle + gradle, 3, pkg.version));
   assert.throws(() => updateVersion(gradle, 3, '1"; bad'));
 });
+
+test("Android uses native safe-area handling without injecting CSS before the DOM exists", () => {
+  const cfg = require("../capacitor.config.json");
+  assert.equal(cfg.plugins.SystemBars.insetsHandling, "native");
+  assert.equal(cfg.plugins.SystemBars.initialViewportFitValueHint, "cover");
+});

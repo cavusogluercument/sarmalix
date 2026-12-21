@@ -139,22 +139,33 @@ if tap_text "Odak" --bottom; then
 else fail "Could not return to the 'Odak' tab"; fi
 
 # --- Bottom of Settings and embedded offline privacy policy
-tap_text "Ayarlar" --bottom >/dev/null
-sleep 1
-for i in 1 2 3 4 5; do
-  adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 1
-  dump; $UI has "$XML" "Gizlilik Politikası" && break
-done
-if wait_text "Gizlilik Politikası" 4; then shot 09-ayarlar-alt; else fail "Advanced settings were not reached"; fi
-if tap_text "Gizlilik Politikası"; then
-  if wait_text "Hesap gerekmez" 8; then
-    pass "Embedded privacy policy displayed without external navigation"
-    shot 10-gizlilik-politikasi
-    tap_text "Gizlilik politikasını kapat" --exact >/dev/null || tap_text "Kapat" --exact >/dev/null || fail "Privacy dialog could not be closed"
-  else
-    fail "Embedded privacy policy was not displayed"
-  fi
-else fail "'Gizlilik Politikası' button not found on screen"; fi
+# Accessibility dumps may expose a button underneath the floating nav. Never
+# tap it until its entire bounds are above the nav (verified in API 29/34).
+if tap_text "Ayarlar" --bottom --exact && wait_text "Temalar" 10; then
+  dump
+  NAV_BOUNDS=$($UI bounds "$XML" "Odak" --bottom --exact || echo "")
+  if [ -n "$NAV_BOUNDS" ]; then
+    NAV_TOP=$(echo "$NAV_BOUNDS" | awk '{print $2}')
+    NAV_LIMIT=$((NAV_TOP - 12 * DENS / 160))
+    READY=0
+    for i in 1 2 3 4 5 6 7 8; do
+      dump
+      if $UI has "$XML" "Gizlilik Politikası" --exact --max-y "$NAV_LIMIT"; then READY=1; break; fi
+      adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 450; sleep 1
+    done
+    if [ "$READY" -eq 1 ]; then
+      shot 09-ayarlar-alt
+      if tap_text "Gizlilik Politikası" --exact --max-y "$NAV_LIMIT" && wait_text "Hesap gerekmez" 12; then
+        pass "Embedded privacy policy displayed without external navigation"
+        shot 10-gizlilik-politikasi
+        if tap_text "Gizlilik politikasını kapat" --exact || tap_text "Kapat" --exact; then
+          sleep 1; dump
+          if $UI has "$XML" "Hesap gerekmez"; then fail "Privacy dialog remained open"; else pass "Privacy dialog closed"; fi
+        else fail "Privacy dialog could not be closed"; fi
+      else fail "Embedded privacy policy was not displayed"; shot 10-privacy-failure; texts 30; fi
+    else fail "Privacy button could not be scrolled clear of navigation"; shot 09-privacy-failure; texts 30; fi
+  else fail "Bottom navigation bounds were not detected"; shot 09-privacy-failure; fi
+else fail "Could not reopen Settings for privacy checks"; shot 09-privacy-failure; fi
 
 # --- Landscape
 adb shell settings put system accelerometer_rotation 0

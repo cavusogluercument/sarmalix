@@ -49,3 +49,15 @@ test("corrupt/empty XML does not crash", () => {
   assert.deepEqual(parseNodes(""), []);
   assert.deepEqual(parseNodes("<hierarchy><node bounds=\"bozuk\" /></hierarchy>"), []);
 });
+
+test("safe tap rejects a settings button partly or entirely under floating navigation", () => {
+  const xml = `<hierarchy>
+${node("⏱️ Odak", "[0,2090][180,2230]")}
+${node("🔒 Gizlilik Politikası", "[70,2040][470,2160]")}
+</hierarchy>`;
+  const nodes = parseNodes(xml);
+  assert.ok(findNode(nodes, "Gizlilik Politikası", {exact: true}));
+  assert.equal(findNode(nodes, "Gizlilik Politikası", {exact: true, maxY: 2058}), null);
+  const scrolled = parseNodes(xml.replace("[70,2040][470,2160]", "[70,1800][470,1920]"));
+  assert.equal(findNode(scrolled, "Gizlilik Politikası", {exact: true, maxY: 2058}).cy, 1860);
+});

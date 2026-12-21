@@ -41,7 +41,7 @@ Decision: the AI coach is offered **for free**. The design below makes that work
 - [ ] Tablet screenshots: browser previews in `store/screenshots/tablet-7/` and `store/screenshots/tablet-10/` are available. Run the manual emulator workflow with `capture_tablets` enabled, review the native Android captures, then select store screenshots.
 
 ## 4) Testing and release
-- [x] Verified unsigned release build for commit `c23416c`: [CI run 50565725656](https://github.com/cavusogluercument/sarmalix/actions/runs/50565725656). Target API 36, minimum API 24, 16 KiB alignment verification. Repeat for the final signed bundle.
+- [x] Verified unsigned release build and disposable-key signing for commit `2c5eb25`: [CI run 50567051860](https://github.com/cavusogluercument/sarmalix/actions/runs/50567051860). Target API 36, minimum API 24, 16 KiB alignment verification and matching certificates. Repeat on the final source revision and with the real Play upload key.
 - [ ] Verify that the versionCode in `release/android.json` (or the workflow override) exceeds every previous Play upload. The baseline is 3; it is not a Play Console lookup.
 - [ ] Generate and back up the first upload key with the [owner-operated setup helper](docs/RELEASE_VALIDATION.md#first-release-upload-key-setup), configure the four repository signing secrets, run the manual release workflow (`Release Sarmalix`), and verify the signed artifact. Upload the **signed AAB** to Play Console. Accept Play App Signing.
 - [ ] New personal developer accounts may need a **closed test** before production (a number of testers for a number of days). Check the current requirement in the Console and set up the test group in advance.

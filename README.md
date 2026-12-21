@@ -165,6 +165,8 @@ GEMINI_API_KEY=your_key node worker/smoke.mjs
 
 ## Release
 
+**Yayın devri (Türkçe):** [Son yayın ve Google Play adımları](docs/FINAL_RELEASE_HANDOFF_TR.md).
+
 The repository provides separate workflows for debug APK builds, signed release bundles and emulator walkthroughs. The automated candidate does not require signing secrets. A signed release requires the Android signing secrets; the [first-release upload-key helper](docs/RELEASE_VALIDATION.md#first-release-upload-key-setup) configures them from the owner’s computer without exposing credentials in chat or source. CI exercises the shared signing path with a disposable key. See [release validation](docs/RELEASE_VALIDATION.md) for artifact names, version policy and verification commands.
 
 Before publishing, complete the privacy disclosures, Data safety form, content-rating questionnaire, store listing and real-device verification. Google Play policies and Gemini service terms can change; verify them in their respective consoles at release time.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* uiautomator XML parser: finds on-screen buttons by text on the emulator.
  * CLI:
- *   node ui.js find   <xml> <text> [--bottom] [--exact]   -> "x y" (center to tap); exit code 1 if not found
+ *   node ui.js find   <xml> <text> [--bottom] [--exact] [--max-y PX] -> "x y" (center to tap); exit code 1 if not found
  *   node ui.js bounds <xml> <text> [--exact]              -> "left top right bottom"
  *   node ui.js text   <xml> <regex>                       -> first text matching the regex
  *   node ui.js has    <xml> <text>                        -> exit code 0/1
@@ -46,6 +46,7 @@ function findNode(nodes, query, opts = {}) {
     const contains = ls.some((x) => x.includes(q));
     if (!(exact || (!opts.exact && contains))) continue;
     if (opts.bottom && n.cy < screenH * 0.8) continue;
+    if (Number.isFinite(opts.maxY) && n.b > opts.maxY) continue;
     let score = 0;
     if (exact) score += 100;
     if (n.clickable) score += 10;
@@ -67,7 +68,10 @@ if (require.main === module) {
   const [cmd, file, arg, ...rest] = process.argv.slice(2);
   let nodes;
   try { nodes = parseNodes(fs.readFileSync(file, "utf8")); } catch { process.exit(2); }
-  const opts = { bottom: rest.includes("--bottom"), exact: rest.includes("--exact") };
+  const maxIndex = rest.indexOf("--max-y");
+  const maxY = maxIndex >= 0 ? Number(rest[maxIndex + 1]) : undefined;
+  if (maxIndex >= 0 && (!Number.isFinite(maxY) || maxY <= 0)) process.exit(2);
+  const opts = { bottom: rest.includes("--bottom"), exact: rest.includes("--exact"), maxY };
   if (cmd === "find") {
     const n = findNode(nodes, arg, opts);
     if (!n) process.exit(1);

@@ -12,7 +12,7 @@ The app interface and AI coach are in Turkish and target Turkish exam candidates
 Sarmalix puts everything you need for exams such as KPSS, YKS, YDS and ALES in one place (the app itself is in Turkish).
 
 🎯 Plan: syllabus checklists for YKS, KPSS, YDS and ALES with an automatic weekly study plan
-🧪 AI topic center: a short lesson and a multiple-choice test for every topic, with explanations
+🧪 AI topic center: short lessons and multiple-choice tests with explanations (requires a configured AI service)
 📊 Mock exams and mistake notebook: track your net score, turn wrong answers into flashcards
 ⏱️ Focus: Pomodoro-style timer, daily goal, streaks, daily quests and badges
 🃏 Smart cards: scientifically spaced repetition with SM-2. The app tells you what to study today
@@ -34,7 +34,7 @@ Sarmalix puts everything you need for exams such as KPSS, YKS, YDS and ALES in o
 Sarmalix; KPSS, YKS, YDS ve ALES gibi sınavlara hazırlanırken ihtiyacın olan her şeyi tek yerde toplar.
 
 🎯 Plan: YKS, KPSS, YDS ve ALES konu listeleri ve sınav tarihine göre otomatik haftalık program
-🧪 AI konu merkezi: her konu için kısa anlatım ve açıklamalı çoktan seçmeli test
+🧪 AI konu merkezi: kısa anlatım ve açıklamalı çoktan seçmeli test (AI bağlantısı gerekir)
 📊 Deneme ve yanlış defteri: netini takip et, yanlışlarını kartlara çevir
 ⏱️ Odak: Pomodoro tarzı sayaç, günlük hedef, seri, günlük görevler ve rozetler
 🃏 Akıllı kartlar: SM-2 ile bilimsel aralıklı tekrar. Bugün ne çalışacağını uygulama söyler
